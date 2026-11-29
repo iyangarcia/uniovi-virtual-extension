@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Resource } from "../../shared/types.ts";
 import { DEV_BRIDGE_KEY, devBridgeOn, sendToBridge } from "../../extension/src/bridge.ts";
-import { decideResponse, filenameFrom, type KnownFile, needsDownload, readLimited } from "../../extension/src/download.ts";
+import { decideResponse, filenameFrom, type KnownFile, knownFiles, needsDownload, readLimited, tooBigBeforeFetch } from "../../extension/src/download.ts";
 
 const MB = 1024 * 1024;
 const MAX = 40 * MB;
@@ -129,6 +129,32 @@ test("readLimited: whole body under the limit, cancelled as soon as it passes th
   assert.equal(big, null);
   assert.equal(cancelled, true, "the download is aborted");
   assert.deepEqual(await readLimited(null, 10), new Uint8Array(0));
+});
+
+test("knownFiles: too large files are retried only once the limit goes up", () => {
+  const tooBig = { "12:/big.pdf": { timemodified: 5, maxBytes: 40 * MB } };
+  const skipped = { "12:/x.zip": 0 };
+  const stored = { "12:/tema1.pdf": { timemodified: 1, url: "u" } };
+  const same = knownFiles(stored, skipped, tooBig, 40 * MB);
+  assert.deepEqual(same["12:/big.pdf"], { timemodified: 5 }, "same limit: not fetched again");
+  assert.deepEqual(same["12:/x.zip"], { timemodified: 0 });
+  assert.deepEqual(same["12:/tema1.pdf"], { timemodified: 1, url: "u" });
+  assert.deepEqual(knownFiles(stored, skipped, tooBig, 10 * MB)["12:/big.pdf"], { timemodified: 5 }, "lower limit: still too large");
+  const raised = knownFiles(stored, skipped, tooBig, 100 * MB);
+  assert.equal(raised["12:/big.pdf"], undefined, "higher limit: the next sync tries it again");
+  assert.deepEqual(raised["12:/x.zip"], { timemodified: 0 }, "type skips never come back");
+  // Once it fits and is stored, the stored copy wins over the old too-large record.
+  assert.deepEqual(knownFiles({ "12:/big.pdf": { timemodified: 5, url: "v" } }, {}, tooBig, 40 * MB)["12:/big.pdf"], { timemodified: 5, url: "v" });
+});
+
+test("tooBigBeforeFetch: campus size over the limit, readable, reported once", () => {
+  const big = { ...folderFile(1, "big.pdf"), filesize: 50 * MB };
+  assert.equal(tooBigBeforeFetch(big, {}, MAX), true);
+  assert.equal(tooBigBeforeFetch({ ...big, filesize: 1 * MB }, {}, MAX), false, "fits");
+  assert.equal(tooBigBeforeFetch({ ...big, filesize: undefined }, {}, MAX), false, "size unknown: found when downloading");
+  assert.equal(tooBigBeforeFetch({ ...folderFile(1, "video.zip"), filesize: 50 * MB }, {}, MAX), false, "archives are never downloaded, not 'too large'");
+  assert.equal(tooBigBeforeFetch(big, { [big.key]: { timemodified: 0 } }, MAX), false, "already reported");
+  assert.equal(needsDownload(big, {}, MAX), false, "and still never fetched");
 });
 
 test("dev bridge: no request at all unless devBridge is exactly true", async () => {

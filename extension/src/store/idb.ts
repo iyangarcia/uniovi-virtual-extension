@@ -1,11 +1,12 @@
 import type { DataStore, StoredFile } from "../../../shared/mcp/store.ts";
 import { isUpload, type Resource, type Snapshot, UPLOAD_SECTION } from "../../../shared/types.ts";
-import type { KnownFile } from "../download.ts";
+import type { KnownFile, TooBigFile } from "../download.ts";
 import { fileLabel, textKey, uploadLabel, withClashTag } from "./paths.ts";
 
 // The student's data, kept by the extension itself in IndexedDB (database "uniovi"). Works from the
 // service worker and from extension pages (same origin, same database). Object stores:
-//   meta    out-of-line keys: "snapshot" → Snapshot, "skipped" → Record<resource key, timemodified>
+//   meta    out-of-line keys: "snapshot" → Snapshot, "skipped" → Record<resource key, timemodified>,
+//           "tooBig" → Record<resource key, TooBigFile> (over the size limit; retried if it goes up)
 //   files   StoredFile, keyPath "key"
 //   blobs   out-of-line keys: resource key → Blob (typed with the file's content type)
 //   texts   out-of-line keys: `${key}|${timemodified}|${size}` → extracted text
@@ -186,6 +187,21 @@ export class IdbStore implements DataStore {
     const skipped = ((await done(meta.get("skipped"))) as Record<string, number> | undefined) ?? {};
     skipped[resource.key] = resource.timemodified ?? 0;
     meta.put(skipped, "skipped");
+    await finished(tx);
+  }
+
+  /** Files left as campus links for being over the size limit: key → timemodified and that limit. */
+  async tooBigFiles(): Promise<Record<string, TooBigFile>> {
+    return (await get<Record<string, TooBigFile>>("meta", "tooBig")) ?? {};
+  }
+
+  async markTooBig(resource: Resource, maxBytes: number): Promise<void> {
+    const db = await openDb();
+    const tx = db.transaction("meta", "readwrite");
+    const meta = tx.objectStore("meta");
+    const tooBig = ((await done(meta.get("tooBig"))) as Record<string, TooBigFile> | undefined) ?? {};
+    tooBig[resource.key] = { timemodified: resource.timemodified ?? 0, maxBytes };
+    meta.put(tooBig, "tooBig");
     await finished(tx);
   }
 

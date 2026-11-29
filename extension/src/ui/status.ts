@@ -37,6 +37,35 @@ export function statusSentence({ enabled, agent, synced }: StatusInput): StatusV
   }
 }
 
+/**
+ * The line at the top of the panel about campus files over «Tamaño máximo de archivo» (SPEC 4.4).
+ * At most two names, then "y N más", so many files never fill the panel.
+ */
+export function tooBigText(names: string[], limitMB: number): string {
+  if (!names.length) return "";
+  if (names.length === 1) {
+    return `«${names[0]}» es más grande que el tamaño máximo (${limitMB} MB) y solo se guarda su enlace. Para guardarlo, sube el tamaño máximo en Ajustes.`;
+  }
+  const shown = names.slice(0, 2).map((n) => `«${n}»`);
+  const rest = names.length - shown.length;
+  const list = rest ? `${shown.join(", ")} y ${rest} más` : shown.join(" y ");
+  return `${names.length} archivos son más grandes que el tamaño máximo (${limitMB} MB) y solo se guarda su enlace: ${list}. Para guardarlos, sube el tamaño máximo en Ajustes.`;
+}
+
+const RED = "#c62828";
+const BLUE = "#1565c0";
+
+/**
+ * The extension icon's badge: "…" while syncing; a red dot when the student has to look (the sync
+ * failed, or a file was too large and the panel hasn't been opened since); nothing otherwise.
+ * Chrome has no dot badge: a single space draws a small round badge in the background colour.
+ */
+export function badge(s: { running?: boolean; error?: boolean } | undefined, tooBig: { names: string[]; seen: boolean } | undefined): { text: string; color: string } {
+  if (s?.running) return { text: "…", color: BLUE };
+  const red = !!s?.error || (!!tooBig?.names.length && !tooBig.seen);
+  return red ? { text: " ", color: RED } : { text: "", color: BLUE };
+}
+
 /** "hace 5 minutos" style label for the last sync. */
 export function lastSyncLabel(lastSync: number | undefined, now = Date.now()): string {
   if (!lastSync) return "Aún no se han traído tus apuntes. Abre el Campus Virtual.";

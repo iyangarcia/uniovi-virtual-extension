@@ -5,7 +5,7 @@ import type { Resource, Snapshot } from "../../shared/types.ts";
 // set (bridge.ts): content scripts are subject to the page's network restrictions, the worker is not.
 //
 // chrome.storage.local keys: snapshot (latest Snapshot), seen (Seen, for "new since last
-// visit"), devBridge + pendingBridge (developers only: snapshot not yet delivered to the dev bridge), syncState, settings, update + updateCheckedAt (ui/update.ts), and the
+// visit"), devBridge + pendingBridge (developers only: snapshot not yet delivered to the dev bridge), syncState, tooBig (TooBigNotice), settings, update + updateCheckedAt (ui/update.ts), and the
 // agent's keys (agent, aiConnection, agentState, agentStats, devRelayUrl; see agent/state.ts).
 // The student's files and the snapshot the AI reads live in IndexedDB (store/idb.ts).
 
@@ -15,7 +15,8 @@ export type Message =
   | { type: "delete-upload"; key: string } // side panel -> background: delete one of the student's own files (key `upload:…` only)
   | { type: "upload-text"; resource: Resource & { filename: string }; text: string } // content -> background: an activity's or course page's text as a .txt file; replies true if it changed
   | { type: "known-files" } // content -> background: Record<key, KnownFile> (download.ts) of stored + deliberately skipped files
-  | { type: "skip-file"; resource: Resource } // content -> background: not a readable type or too large, don't fetch again
+  | { type: "skip-file"; resource: Resource; reason: "type" | "size" } // content -> background: not a readable type (don't fetch again) or too large (again only if the limit goes up; shown in the panel)
+  | { type: "too-big-seen" } // side panel -> background: the student has seen the too-large notice, turn the red dot off
   | { type: "start-sync" } // side panel -> background
   | { type: "run-sync" } // background -> content script
   | { type: "open-panel" } // content (campus panel) -> background: open the side panel (or home.html as a tab)
@@ -61,6 +62,17 @@ export interface SyncState {
   lastSync?: number;
   /** The campus tab doing the sync: if it closes or reloads while running, the sync was cut short. */
   tabId?: number;
+}
+
+/** chrome.storage.local `tooBig`: campus files left as links for being over the size limit (SPEC 4.4). */
+export const TOO_BIG_KEY = "tooBig";
+export interface TooBigNotice {
+  /** File names, in the order found. */
+  names: string[];
+  /** «Tamaño máximo de archivo» when they were found. */
+  limitMB: number;
+  /** The student has opened the panel since: no red dot on the icon. */
+  seen: boolean;
 }
 
 export async function send<T>(msg: Message): Promise<T> {

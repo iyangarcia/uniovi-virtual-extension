@@ -1,6 +1,6 @@
 import type { Resource, Snapshot } from "../../shared/types.ts";
 import { collect } from "./collector.ts";
-import { decideResponse, type KnownFile, needsDownload, readLimited } from "./download.ts";
+import { decideResponse, type KnownFile, needsDownload, readLimited, tooBigBeforeFetch } from "./download.ts";
 import { getSettings, send, type Message, type Reply } from "./messages.ts";
 import { MoodleClient, readPageConfig } from "./moodle.ts";
 import { isDashboard, mountPanel } from "./panel.ts";
@@ -82,6 +82,10 @@ async function uploadPendingFiles(reportProgress: boolean): Promise<{ uploaded: 
   const { snapshot } = (await chrome.storage.local.get("snapshot")) as { snapshot?: Snapshot };
   if (!snapshot) return { uploaded: 0, failed: 0 };
   const maxBytes = settings.maxFileMB * 1024 * 1024;
+  // Over the limit by the size the campus gives: never fetched, but recorded so the panel says so.
+  for (const r of snapshot.resources.filter((r) => tooBigBeforeFetch(r, known, maxBytes))) {
+    await send({ type: "skip-file", resource: r, reason: "size" });
+  }
   const todo = snapshot.resources.filter((r) => needsDownload(r, known, maxBytes));
   let uploaded = 0;
   let failed = 0;
@@ -97,20 +101,20 @@ async function uploadPendingFiles(reportProgress: boolean): Promise<{ uploaded: 
   return { uploaded, failed };
 }
 
-/** Returns false when the file is not stored: not a readable type or too large (recorded, so not fetched again). */
+/** Returns false when the file is not stored: not a readable type or too large (recorded; too large is shown in the panel). */
 async function uploadFile(r: Resource, maxBytes: number): Promise<boolean> {
   const res = await fetch(r.url, { credentials: "same-origin" });
   const d = decideResponse(r, res, maxBytes);
   if (d.action !== "store") {
     await res.body?.cancel().catch(() => undefined);
     if (d.action === "fail") throw new Error(d.error);
-    await send({ type: "skip-file", resource: { ...r, filename: d.filename } });
+    await send({ type: "skip-file", resource: { ...r, filename: d.filename }, reason: d.reason });
     return false;
   }
   // No (or a wrong) Content-Length: stop the download as soon as it passes the limit.
   const bytes = await readLimited(res.body, maxBytes);
   if (!bytes) {
-    await send({ type: "skip-file", resource: { ...r, filename: d.filename } });
+    await send({ type: "skip-file", resource: { ...r, filename: d.filename }, reason: "size" });
     return false;
   }
   await send({ type: "upload-file", resource: r, filename: d.filename, contentType: d.contentType, base64: toBase64(bytes) });

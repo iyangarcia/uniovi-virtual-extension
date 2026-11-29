@@ -38,12 +38,12 @@ import {
   typeLabel,
   uploadRefusal,
 } from "./files/model.ts";
-import { getSettings, send, type Settings, type SyncState } from "./messages.ts";
+import { getSettings, send, type Settings, type SyncState, TOO_BIG_KEY, type TooBigNotice } from "./messages.ts";
 import { idbStore } from "./store/idb.ts";
 import { copyText, flash, updateNotice } from "./ui/dom.ts";
 import { currentLink } from "./ui/link.ts";
 import { openSidePanel } from "./ui/sidepanel.ts";
-import { formatBytes, lastSyncLabel, statusSentence } from "./ui/status.ts";
+import { formatBytes, lastSyncLabel, statusSentence, tooBigText } from "./ui/status.ts";
 import { pendingUpdate, UPDATE_KEYS } from "./ui/update.ts";
 
 const CAMPUS_URL = "https://www.campusvirtual.uniovi.es/";
@@ -498,7 +498,7 @@ async function load(): Promise<void> {
 // ------------------------------------------------------------------ top: «Conecta tu IA» / status, and «Ajustes»
 
 // Not "snapshot": it is large, and syncState.lastSync already says whether a sync happened.
-const STATUS_KEYS = [AGENT_KEYS.enabled, AGENT_KEYS.state, AGENT_KEYS.stats, "syncState", UPDATE_KEYS.update] as const;
+const STATUS_KEYS = [AGENT_KEYS.enabled, AGENT_KEYS.state, AGENT_KEYS.stats, "syncState", TOO_BIG_KEY, UPDATE_KEYS.update] as const;
 
 async function renderStatus(): Promise<void> {
   const got = await chrome.storage.local.get([...STATUS_KEYS]);
@@ -531,6 +531,13 @@ async function renderStatus(): Promise<void> {
   syncText.textContent = busy ? sync!.text : lastSyncLabel(sync?.lastSync);
   syncText.classList.toggle("error", !!sync?.error);
   $<HTMLButtonElement>("sync").disabled = !!sync?.running;
+
+  // Campus files over «Tamaño máximo de archivo» (SPEC 4.4). Shown here means seen: the icon's red dot goes off.
+  const tooBig = got[TOO_BIG_KEY] as TooBigNotice | undefined;
+  const tooBigLine = $("tooBigLine");
+  tooBigLine.textContent = tooBig ? tooBigText(tooBig.names, tooBig.limitMB) : "";
+  tooBigLine.hidden = !tooBigLine.textContent;
+  if (tooBig && !tooBig.seen && document.visibilityState === "visible") void send({ type: "too-big-seen" }).catch(() => undefined);
 
   const update = pendingUpdate(got[UPDATE_KEYS.update], VERSION);
   $("update").replaceChildren(...(update ? [updateNotice(update)] : []));

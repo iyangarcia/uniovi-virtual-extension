@@ -10,6 +10,37 @@ export interface KnownFile {
   url?: string;
 }
 
+/** A file left as a campus link because it was over the size limit, and the limit at that time. */
+export interface TooBigFile {
+  timemodified: number;
+  maxBytes: number;
+}
+
+/**
+ * What the content script should treat as already handled: stored files, files skipped for their
+ * type, and files skipped for their size, but those only while the limit is not higher than when
+ * they were skipped (raising the limit in Ajustes makes the next sync try them again).
+ */
+export function knownFiles(
+  stored: Record<string, KnownFile>,
+  skipped: Record<string, number>,
+  tooBig: Record<string, TooBigFile>,
+  maxBytes: number,
+): Record<string, KnownFile> {
+  const out: Record<string, KnownFile> = {};
+  for (const [k, t] of Object.entries(skipped)) out[k] = { timemodified: t };
+  for (const [k, f] of Object.entries(tooBig)) if (f.maxBytes >= maxBytes) out[k] = { timemodified: f.timemodified };
+  return { ...out, ...stored };
+}
+
+/**
+ * Over the limit by the size the campus page gives, before any download, and not handled yet
+ * (so each file is reported once per limit).
+ */
+export function tooBigBeforeFetch(r: Resource, known: Record<string, KnownFile>, maxBytes: number): boolean {
+  return r.filesize !== undefined && r.filesize > maxBytes && needsDownload(r, known, Infinity);
+}
+
 /** Should this snapshot resource be fetched now? */
 export function needsDownload(r: Resource, known: Record<string, KnownFile>, maxBytes: number): boolean {
   if (!isCampusFile(r)) return false;

@@ -114,6 +114,13 @@ test("extname and kindOf work without node:path", () => {
   assert.equal(kindOf({ path: "x/readme", contentType: "text/markdown" }), "text");
 });
 
+test("code and text files the extension downloads are read as text, whatever type the campus sends", () => {
+  for (const name of ["main.cpp", "util.h", "apuntes.tex", "config.yaml", "ej.ipynb", "script.R", "datos.tsv", "web.htm"]) {
+    assert.equal(kindOf({ path: `files/x/${name}`, contentType: "application/octet-stream" }), "text", name);
+  }
+  assert.equal(kindOf({ path: "files/x/foto.png", contentType: "application/octet-stream" }), "other");
+});
+
 test("textOf extracts once, then reads the store's cache; concurrent calls share one extraction", async () => {
   const { store, index, texts, stats } = memoryStore();
   const f = index["2:/tema2.pptx"]!;

@@ -4,13 +4,36 @@ import { test } from "node:test";
 import { chatgpt } from "../../extension/src/autofill/chatgpt.ts";
 import { claude } from "../../extension/src/autofill/claude.ts";
 import { gemini } from "../../extension/src/autofill/gemini.ts";
-import { formatBytes, lastSyncLabel, statusSentence } from "../../extension/src/ui/status.ts";
+import { badge, formatBytes, lastSyncLabel, statusSentence, tooBigText } from "../../extension/src/ui/status.ts";
 import { CHECK_EVERY_MS, isNewer, parseVersion, pendingUpdate, shouldCheck, updateFromRelease } from "../../extension/src/ui/update.ts";
 import { DOWNLOAD_PAGE } from "../../shared/release.ts";
 
 // Pure parts of the student-facing UI (extension/src/ui/, extension/src/autofill/*.ts specs).
 
 const at = (state: "off" | "connecting" | "connected" | "rejected" | "offline", error?: string) => ({ state, since: 0, ...(error ? { error } : {}) });
+
+test("too large notice: one file, two, many (at most two names)", () => {
+  assert.equal(tooBigText([], 40), "");
+  assert.equal(
+    tooBigText(["Tema 3.pdf"], 40),
+    "«Tema 3.pdf» es más grande que el tamaño máximo (40 MB) y solo se guarda su enlace. Para guardarlo, sube el tamaño máximo en Ajustes.",
+  );
+  assert.match(tooBigText(["A.pdf", "B.pdf"], 1), /^2 archivos son más grandes que el tamaño máximo \(1 MB\) y solo se guarda su enlace: «A\.pdf» y «B\.pdf»\. Para guardarlos/);
+  const many = tooBigText(["A.pdf", "B.pdf", "C.pdf", "D.pdf", "E.pdf"], 40);
+  assert.match(many, /^5 archivos .*: «A\.pdf», «B\.pdf» y 3 más\./);
+  assert.doesNotMatch(many, /C\.pdf/);
+});
+
+test("icon badge: dots for problems, … while syncing", () => {
+  const dot = { text: " ", color: "#c62828" };
+  const none = { text: "", color: "#1565c0" };
+  assert.deepEqual(badge(undefined, undefined), none);
+  assert.deepEqual(badge({ running: false, error: true }, undefined), dot, "sync failed");
+  assert.deepEqual(badge({ running: false }, { names: ["a.pdf"], seen: false }), dot, "too large, not seen");
+  assert.deepEqual(badge({ running: false }, { names: ["a.pdf"], seen: true }), none, "seen in the panel");
+  assert.deepEqual(badge({ running: false, error: true }, { names: ["a.pdf"], seen: true }), dot, "the sync error keeps its dot");
+  assert.equal(badge({ running: true }, { names: ["a.pdf"], seen: false }).text, "…");
+});
 
 test("status sentence: connected with and without data, connecting, off, errors", () => {
   assert.deepEqual(statusSentence({ enabled: true, agent: at("connected"), synced: true }), { tone: "ok", text: "✓ Tu IA ya puede ver tus apuntes" });

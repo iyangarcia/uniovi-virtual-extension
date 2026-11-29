@@ -4,9 +4,10 @@ import { LATEST_RELEASE_API } from "../../shared/release.ts";
 import { isUpload, type Resource, type Snapshot, UPLOAD_SECTION } from "../../shared/types.ts";
 import { initAgent, startAgent } from "./agent/index.ts";
 import { type BridgeDeps, DEV_BRIDGE_KEY, devBridgeOn, sendToBridge } from "./bridge.ts";
-import type { KnownFile } from "./download.ts";
-import { getSettings, type Message, type Reply, type SyncState } from "./messages.ts";
+import { knownFiles } from "./download.ts";
+import { DEFAULT_SETTINGS, getSettings, type Message, type Reply, type Settings, type SyncState, TOO_BIG_KEY, type TooBigNotice } from "./messages.ts";
 import { idbStore } from "./store/idb.ts";
+import { badge } from "./ui/status.ts";
 import { shouldCheck, UPDATE_KEYS, updateFromRelease } from "./ui/update.ts";
 
 const CAMPUS_TAB_PATTERNS = ["https://*.campusvirtual.uniovi.es/*", "https://campusvirtual.uniovi.es/*"];
@@ -15,8 +16,43 @@ async function setState(patch: Partial<SyncState>) {
   const { syncState } = await chrome.storage.local.get("syncState");
   const next = { ...(syncState as SyncState | undefined), ...patch } as SyncState;
   await chrome.storage.local.set({ syncState: next });
-  await chrome.action.setBadgeText({ text: next.running ? "…" : next.error ? "!" : "" });
-  await chrome.action.setBadgeBackgroundColor({ color: next.error ? "#c62828" : "#1565c0" });
+  // A sync starts (from the panel, the campus page or the 6-hour timer): a too-large notice the
+  // student has already seen goes away; files found from now on start a new one.
+  if (next.running && !(syncState as SyncState | undefined)?.running) await changeNotice((n) => (n?.seen ? null : undefined));
+  await refreshBadge();
+}
+
+/** The icon's badge from the sync state and the too-large notice (ui/status.ts badge). */
+async function refreshBadge() {
+  const got = await chrome.storage.local.get(["syncState", TOO_BIG_KEY]);
+  const b = badge(got.syncState as SyncState | undefined, got[TOO_BIG_KEY] as TooBigNotice | undefined);
+  await chrome.action.setBadgeText({ text: b.text });
+  await chrome.action.setBadgeBackgroundColor({ color: b.color });
+}
+
+// ---------------------------------------------------------------- too-large notice (SPEC 4.4)
+
+// Changes to the notice run one after another, so two files found together are both kept.
+let noticeQueue: Promise<unknown> = Promise.resolve();
+function changeNotice(change: (n: TooBigNotice | undefined) => TooBigNotice | null | undefined): Promise<void> {
+  const run = noticeQueue.then(async () => {
+    const got = await chrome.storage.local.get(TOO_BIG_KEY);
+    const next = change(got[TOO_BIG_KEY] as TooBigNotice | undefined);
+    if (next === undefined) return;
+    if (next === null) await chrome.storage.local.remove(TOO_BIG_KEY);
+    else await chrome.storage.local.set({ [TOO_BIG_KEY]: next });
+    await refreshBadge();
+  });
+  noticeQueue = run.catch(() => undefined);
+  return run;
+}
+
+/** A campus file was over the limit: add it (a notice already seen starts a new list) and light the red dot. */
+function addTooBig(name: string, limitMB: number): Promise<void> {
+  return changeNotice((n) => {
+    const names = n && !n.seen && n.limitMB === limitMB ? n.names : [];
+    return { names: names.includes(name) ? names : [...names, name], limitMB, seen: false };
+  });
 }
 
 // Dev bridge (bridge.ts): off unless chrome.storage.local.devBridge === true.
@@ -120,6 +156,13 @@ async function checkForUpdate(force = false) {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
+  // A new «Tamaño máximo de archivo»: the notice is out of date; the next sync tries those files again.
+  if (changes.settings) {
+    // Settings never saved yet mean the default limit, so saving another option first changes nothing here.
+    const before = (changes.settings.oldValue as Partial<Settings> | undefined)?.maxFileMB ?? DEFAULT_SETTINGS.maxFileMB;
+    const after = (changes.settings.newValue as Partial<Settings> | undefined)?.maxFileMB ?? DEFAULT_SETTINGS.maxFileMB;
+    if (before !== after) void changeNotice((n) => (n ? null : undefined));
+  }
   if (UPDATE_KEYS.devApi in changes && changes[UPDATE_KEYS.devApi]!.newValue) void checkForUpdate(true);
   if (DEV_BRIDGE_KEY in changes) {
     void ensureAlarms();
@@ -228,13 +271,26 @@ async function handle(msg: Message, sender: chrome.runtime.MessageSender): Promi
       return null;
 
     case "known-files": {
-      // Skipped files (unreadable, too large) count as known, so the content script doesn't fetch them again.
-      const skipped = Object.fromEntries(Object.entries(await idbStore.skippedFiles()).map(([k, t]) => [k, { timemodified: t }]));
-      return { ...skipped, ...(await idbStore.knownFiles()) } satisfies Record<string, KnownFile>;
+      // Skipped files (unreadable, too large) count as known, so the content script doesn't fetch them
+      // again; too large ones only until the limit goes up.
+      const maxBytes = (await getSettings()).maxFileMB * 1024 * 1024;
+      return knownFiles(await idbStore.knownFiles(), await idbStore.skippedFiles(), await idbStore.tooBigFiles(), maxBytes);
     }
 
-    case "skip-file":
-      await idbStore.markSkipped(msg.resource);
+    case "skip-file": {
+      if (msg.reason !== "size") {
+        await idbStore.markSkipped(msg.resource);
+        return null;
+      }
+      const { maxFileMB } = await getSettings();
+      await idbStore.markTooBig(msg.resource, maxFileMB * 1024 * 1024);
+      await addTooBig(msg.resource.filename ?? msg.resource.name, maxFileMB);
+      return null;
+    }
+
+    case "too-big-seen":
+      if (!fromExtensionPage(sender)) throw new Error("No permitido");
+      await changeNotice((n) => (n && !n.seen ? { ...n, seen: true } : undefined));
       return null;
 
     case "start-sync":

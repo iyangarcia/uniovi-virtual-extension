@@ -45,7 +45,7 @@ export async function fillConnector(args: FillArgs): Promise<FillResult> {
       note.setAttribute("role", "status");
       note.style.cssText =
         `position:fixed;z-index:2147483647;left:50%;${dialogOpen ? "top:16px" : "bottom:24px"};transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));` +
-        "padding:14px 44px 14px 18px;border-radius:12px;font:16px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);" +
+        "padding:14px 18px;border-radius:12px;font:16px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);" +
         // SPEC 4.2: green when it worked, red when the student has to paste the link by hand.
         (kind !== "fail" ? "background:#1b5e20;color:#fff;" : "background:#fde8e7;color:#8c1d18;border:1px solid #b3261e;");
       const title = document.createElement("strong");
@@ -54,9 +54,10 @@ export async function fillConnector(args: FillArgs): Promise<FillResult> {
       text.textContent = kind === "fail" || !noteExtra ? NOTES[kind] : `${NOTES[kind]} ${noteExtra}`;
       const close = document.createElement("button");
       close.type = "button";
-      close.textContent = "×";
-      close.setAttribute("aria-label", "Cerrar");
-      close.style.cssText = "position:absolute;top:6px;right:8px;border:0;background:none;color:inherit;font-size:22px;cursor:pointer;";
+      // SPEC 4.2: no icon without text, so a «Cerrar» button, not a «×».
+      close.textContent = "Cerrar";
+      close.style.cssText =
+        "display:block;margin:10px 0 0 auto;padding:4px 12px;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;font:600 14px/1.4 system-ui,sans-serif;cursor:pointer;";
       close.addEventListener("click", () => note.remove());
       note.append(title, text, close);
       document.body.append(note);

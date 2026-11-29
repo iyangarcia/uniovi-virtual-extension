@@ -104,6 +104,12 @@ test("«No pude rellenarlo solo» is red, not yellow, on the page and in the AI'
   assert.match(read("autofill/engine.ts"), /: "background:#fde8e7;color:#8c1d18;/);
 });
 
+test("the note in the AI's tab closes with a «Cerrar» button, not a bare «×» (SPEC 4.2)", () => {
+  const engine = readFileSync(new URL("../../extension/src/autofill/engine.ts", import.meta.url), "utf8");
+  assert.match(engine, /close\.textContent = "Cerrar";/);
+  assert.doesNotMatch(engine, /"×"/);
+});
+
 test("no technical words in what the student reads", () => {
   const states = ["off", "connecting", "connected", "rejected", "offline"] as const;
   for (const enabled of [true, false])

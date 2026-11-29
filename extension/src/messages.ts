@@ -1,4 +1,5 @@
 import type { Resource, Snapshot } from "../../shared/types.ts";
+import { type Settings, settingsFrom } from "./settings.ts";
 
 // Messages between the extension pages (side panel home.html, welcome.html) / content script / background service worker.
 // Only the background worker talks to the local dev bridge (127.0.0.1), and only when devBridge is
@@ -27,32 +28,11 @@ export type Reply<T = unknown> = { ok: true; data: T } | { ok: false; error: str
 
 export type { AgentState, AgentStateName, AgentStats } from "./agent/state.ts";
 
-export interface Settings {
-  courseScope: "inprogress" | "all";
-  autoSync: boolean;
-  autoSyncHours: number;
-  downloadFiles: boolean;
-  maxFileMB: number;
-  replyWindowDays: number;
-  notify: boolean;
-  /** Sync the student's own grades so the AI can read them. */
-  syncGrades: boolean;
-}
-
-export const DEFAULT_SETTINGS: Settings = {
-  courseScope: "inprogress",
-  autoSync: true,
-  autoSyncHours: 6,
-  downloadFiles: true,
-  maxFileMB: 40,
-  replyWindowDays: 120,
-  notify: true,
-  syncGrades: true,
-};
+export { DEFAULT_SETTINGS, FIXED_SETTINGS, type Settings, settingsFrom } from "./settings.ts";
 
 export async function getSettings(): Promise<Settings> {
   const { settings } = await chrome.storage.local.get("settings");
-  return { ...DEFAULT_SETTINGS, ...(settings as Partial<Settings> | undefined) };
+  return settingsFrom(settings);
 }
 
 export interface SyncState {

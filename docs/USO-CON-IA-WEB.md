@@ -92,7 +92,7 @@ Si algo no sale bien, la extensión te lo dice y puedes usar la forma manual.
 
 ### Forma manual: copiar y pegar
 
-1. Pulsa el icono de la extensión y, en su panel, **Copiar enlace** (o, antes de conectar ninguna IA, **Ajustes → Tu enlace**).
+1. Pulsa el icono de la extensión y, en su panel, **Copiar enlace** (o, antes de conectar ninguna IA, **Ajustes → Conecta tus IAs → Copiar enlace**).
 2. Pégalo en tu IA como **conector personalizado**:
 
 **Claude (claude.ai)**
@@ -171,7 +171,6 @@ Mientras no hayas conectado tu IA, arriba verás **Conecta tu IA**: el botón **
 - **✓ Tu IA ya puede ver tus apuntes**: todo bien.
 - **✓ Conectado** y «Abre el Campus Virtual para traer tus apuntes»: entra en el campus una vez.
 - **Sin conexión ahora mismo**: revisa tu Internet; la extensión vuelve a intentarlo sola.
-- **Apagado**: vuelve a encender **Conectar con mi IA** en **Ajustes**.
 
 ![Panel recién instalado, con Conecta tu IA](img/panel-empty.png)
 
@@ -200,11 +199,12 @@ Sirven los mismos tipos que en el campus: PDF, Word, PowerPoint, Excel (.xlsx) y
 
 Abajo del todo, en **Ajustes**:
 
-- **Conectar con mi IA**: si lo apagas, tu IA deja de poder leer tus apuntes hasta que lo vuelvas a encender. El panel del campus sigue funcionando.
-- **Sincronizar ahora**, y cada cuánto se actualiza sola, qué asignaturas y qué archivos guarda.
-- **Dejar que mi IA vea mis notas**: desmárcalo si no quieres que lea tus calificaciones.
-- **Tu enlace** y **Conectar otra IA** (abre la página de bienvenida).
-- **Cambiar enlace** crea un enlace nuevo y el antiguo deja de funcionar para siempre. Úsalo solo si crees que alguien tiene tu enlace. Después tendrás que pegar el nuevo en tu IA.
+- **Conecta tus IAs**: abre la página para conectar otra IA, con tu enlace. Allí, **Cambiar enlace** crea un enlace nuevo y el antiguo deja de funcionar para siempre. Úsalo solo si crees que alguien tiene tu enlace. Después tendrás que pegar el nuevo en tu IA.
+- **Tamaño máximo de archivo** (40 MB de serie): los archivos más grandes se quedan como enlace al campus.
+- **Avisarme de anuncios nuevos**: desmárcalo si no quieres avisos de Chrome.
+- **Dejar que mi IA vea mis notas**: si lo desmarcas, tus notas se borran de la extensión y no se vuelven a guardar.
+
+La extensión se actualiza sola cada 6 horas con el campus abierto, y guarda todas tus asignaturas, también las de años pasados.
 
 ![Ajustes del panel](img/panel-ajustes.png)
 
@@ -246,7 +246,7 @@ Tus apuntes y tu enlace **se mantienen**: no tienes que volver a conectar la IA.
 
 - **Chrome dice «Falta el archivo de manifiesto» al cargar la carpeta.** Has elegido una carpeta de más o de menos. Elige la carpeta `uniovi-virtual` que tiene dentro `manifest.json`. A veces está dentro de otra carpeta con el mismo nombre: entra en la de fuera y elige la de dentro.
 - **No veo «Cargar descomprimida».** Activa **Modo Desarrollador**, arriba a la derecha de `chrome://extensions`.
-- **La IA dice que Uniovi Virtual no está conectado.** Abre Chrome. Si ya está abierto, mira que **Conectar con mi IA** esté encendido en el panel de la extensión (**Ajustes**), y que tengas internet.
+- **La IA dice que Uniovi Virtual no está conectado.** Abre Chrome. Si ya está abierto, mira que tengas internet.
 - **La IA no encuentra mis apuntes o los datos son viejos.** Entra en el campus y espera a que termine de sincronizar. Puedes pedirle a la IA que mire `sync_status`: te dirá cuándo fue la última sincronización y si hubo avisos.
 - **La IA da un error o no responde.** Comprueba que pegaste el enlace completo. Si no funciona, bórralo de tu IA, pulsa **Copiar enlace** otra vez y vuelve a añadirlo.
 - **Chrome me avisa de que tengo extensiones en modo desarrollador.** Es normal. Déjala activada.

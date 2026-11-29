@@ -5,14 +5,13 @@
 // - "Mis apuntes": the student's synced course files, read straight from the extension's IndexedDB.
 //   Courses → sections → files, filter, sort, search inside the text. The title opens the file in the
 //   viewer tab; the rest (Ventana nueva, Descargar, Borrar) is in each row's «⋯» menu;
-// - «Ajustes»: Conectar con mi IA, sync settings, Tu enlace / Cambiar enlace.
+// - «Ajustes» (SPEC 4.3): «Conecta tus IAs», Tamaño máximo de archivo, anuncios, notas, «no oficial».
 // «Añadir archivo» (button or drag and drop) stores the student's own files under «Mis archivos»
 // (key `upload:<uuid>`, never in the snapshot); only those have «Borrar».
 // The same page opened as a tab with `?open=<key>` is the viewer (see viewer() below).
 // Campus strings are untrusted: everything is built with createElement + textContent.
 import { searchCachedMaterials, type MaterialHit } from "../../shared/mcp/scan.ts";
 import { type Resource, type Snapshot, UPLOAD_SECTION } from "../../shared/types.ts";
-import { changeLink } from "./agent/identity.ts";
 import { AGENT_KEYS, aiConnectionEnabled, type AgentState, type AgentStats } from "./agent/state.ts";
 import {
   blobMime,
@@ -45,7 +44,7 @@ import { idbStore } from "./store/idb.ts";
 import { copyText, flash, updateNotice } from "./ui/dom.ts";
 import { currentLink } from "./ui/link.ts";
 import { openSidePanel } from "./ui/sidepanel.ts";
-import { formatBytes, statusSentence, syncView, tooBigText } from "./ui/status.ts";
+import { statusSentence, syncView, tooBigText } from "./ui/status.ts";
 import { pendingUpdate, UPDATE_KEYS } from "./ui/update.ts";
 
 const CAMPUS_URL = "https://www.campusvirtual.uniovi.es/";
@@ -521,9 +520,6 @@ async function renderStatus(): Promise<void> {
   box.querySelector(".hint")!.textContent = view.hint ?? "";
   $("copy").hidden = !connectedOnce;
 
-  const toggle = $<HTMLInputElement>("aiConnection");
-  if (document.activeElement !== toggle) toggle.checked = enabled;
-
   // «Actualizar ahora» / «Actualizando…» and the line under it (SPEC 3.1, 4.2), incl. «sincronización a medias».
   const sv = syncView(sync);
   const syncBtn = $<HTMLButtonElement>("sync");
@@ -544,47 +540,24 @@ async function renderStatus(): Promise<void> {
 
   const update = pendingUpdate(got[UPDATE_KEYS.update], VERSION);
   $("update").replaceChildren(...(update ? [updateNotice(update)] : []));
-
-  // Technical detail, «Ajustes» only.
-  $("diag").textContent = `Versión ${VERSION} · conexión: ${agent?.state ?? "—"}${agent?.error ? ` (${agent.error})` : ""}`;
 }
 
-async function showLink(): Promise<void> {
-  $<HTMLInputElement>("linkBox").value = await currentLink();
-}
-
-async function showUsage(): Promise<void> {
-  try {
-    const { files, bytes } = await idbStore.usage();
-    $("usage").textContent = `Espacio usado: ${formatBytes(bytes)} en ${files} ${files === 1 ? "archivo" : "archivos"}`;
-  } catch {
-    $("usage").textContent = "Espacio usado: no disponible";
-  }
-}
-
-const SETTING_IDS = ["courseScope", "autoSync", "autoSyncHours", "downloadFiles", "maxFileMB", "replyWindowDays", "notify", "syncGrades"] as const;
+// The only options in «Ajustes» (SPEC 4.3). The others keep their fixed values (settings.ts, FIXED_SETTINGS).
+const SETTING_IDS = ["maxFileMB", "notify", "syncGrades"] as const;
 
 async function initSettings(): Promise<void> {
   const s = await getSettings();
   const save = async () => {
     const next: Settings = {
-      courseScope: $<HTMLSelectElement>("courseScope").value as Settings["courseScope"],
-      autoSync: $<HTMLInputElement>("autoSync").checked,
-      autoSyncHours: Number($<HTMLInputElement>("autoSyncHours").value) || 6,
-      downloadFiles: $<HTMLInputElement>("downloadFiles").checked,
+      ...(await getSettings()),
       maxFileMB: Number($<HTMLInputElement>("maxFileMB").value) || 40,
-      replyWindowDays: Number($<HTMLInputElement>("replyWindowDays").value) || 0,
       notify: $<HTMLInputElement>("notify").checked,
+      // Off: the background deletes the grades already stored straight away (background.ts, dropGrades).
       syncGrades: $<HTMLInputElement>("syncGrades").checked,
     };
     await chrome.storage.local.set({ settings: next });
   };
-  $<HTMLSelectElement>("courseScope").value = s.courseScope;
-  $<HTMLInputElement>("autoSync").checked = s.autoSync;
-  $<HTMLInputElement>("autoSyncHours").value = String(s.autoSyncHours);
-  $<HTMLInputElement>("downloadFiles").checked = s.downloadFiles;
   $<HTMLInputElement>("maxFileMB").value = String(s.maxFileMB);
-  $<HTMLInputElement>("replyWindowDays").value = String(s.replyWindowDays);
   $<HTMLInputElement>("notify").checked = s.notify;
   $<HTMLInputElement>("syncGrades").checked = s.syncGrades;
   for (const id of SETTING_IDS) $(id).addEventListener("change", () => void save());
@@ -593,17 +566,12 @@ async function initSettings(): Promise<void> {
 function initHome(): void {
   const openWelcome = () => void chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
   $("connectAi").addEventListener("click", openWelcome);
-  $("otherAi").addEventListener("click", openWelcome);
+  $("openConnect").addEventListener("click", openWelcome);
 
-  $("aiConnection").addEventListener("change", () => {
-    void chrome.storage.local.set({ [AGENT_KEYS.enabled]: $<HTMLInputElement>("aiConnection").checked });
+  $("copy").addEventListener("click", async () => {
+    const ok = await copyText(await currentLink());
+    flash($("copy"), ok ? "¡Copiado!" : "No se pudo copiar: cópialo en «Conecta tus IAs», en Ajustes");
   });
-  for (const id of ["copy", "copyLink"]) {
-    $(id).addEventListener("click", async () => {
-      const ok = await copyText(await currentLink());
-      flash($(id), ok ? "¡Copiado!" : "No se pudo copiar: cópialo de Ajustes → Tu enlace");
-    });
-  }
   $("sync").addEventListener("click", async () => {
     try {
       await send({ type: "start-sync" });
@@ -614,19 +582,6 @@ function initHome(): void {
       t.title = t.textContent;
       t.className = "syncstate error";
     }
-  });
-
-  $("rotate").addEventListener("click", () => ($("confirmRotate").hidden = false));
-  $("rotateNo").addEventListener("click", () => ($("confirmRotate").hidden = true));
-  $("rotateYes").addEventListener("click", async () => {
-    const url = await changeLink();
-    $<HTMLInputElement>("linkBox").value = url;
-    $("confirmRotate").hidden = true;
-    const copied = await copyText(url);
-    flash($("rotate"), copied ? "Enlace cambiado y copiado ✓" : "Enlace cambiado ✓", 2500);
-  });
-  $("settings").addEventListener("toggle", () => {
-    if (($("settings") as HTMLDetailsElement).open) void showUsage();
   });
 
   // A click outside the open «⋯» menu, or Escape, closes it.
@@ -643,11 +598,9 @@ function initHome(): void {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (STATUS_KEYS.some((k) => k in changes)) void renderStatus();
-    if (AGENT_KEYS.identity in changes) void showLink();
   });
   void renderStatus();
   void initSettings();
-  void showLink();
 }
 
 let filterTimer: ReturnType<typeof setTimeout> | undefined;

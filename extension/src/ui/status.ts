@@ -21,7 +21,8 @@ export interface StatusView {
 }
 
 export function statusSentence({ enabled, agent, synced }: StatusInput): StatusView {
-  if (!enabled) return { tone: "off", text: "Apagado: actívalo en Ajustes, en el panel de Uniovi Virtual", hint: "Mientras esté apagado, tu IA no puede ver tus apuntes." };
+  // Not in «Ajustes» any more (SPEC 4.3): only developer scripts switch it off (background.ts turns it back on at each update).
+  if (!enabled) return { tone: "off", text: "Apagado", hint: "Mientras esté apagado, tu IA no puede ver tus apuntes." };
   switch (agent?.state) {
     case "connected":
       return synced
@@ -30,7 +31,7 @@ export function statusSentence({ enabled, agent, synced }: StatusInput): StatusV
     case "offline":
       return { tone: "error", text: "Sin conexión ahora mismo", hint: "Comprueba tu Internet. Se vuelve a intentar solo." };
     case "rejected":
-      return { tone: "error", text: "No se pudo conectar", hint: "Apaga y vuelve a encender «Conectar con mi IA». Si sigue igual, pulsa «Cambiar enlace» en Ajustes y pega el enlace nuevo en tu IA." };
+      return { tone: "error", text: "No se pudo conectar", hint: "En Ajustes, abre «Conecta tus IAs», pulsa «Cambiar enlace» y pega el enlace nuevo en tu IA." };
     default:
       // "connecting", "off" while starting up, or nothing written yet.
       return { tone: "busy", text: "Conectando…" };

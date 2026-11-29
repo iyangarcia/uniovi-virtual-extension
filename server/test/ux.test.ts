@@ -6,6 +6,7 @@ import { claude } from "../../extension/src/autofill/claude.ts";
 import { gemini } from "../../extension/src/autofill/gemini.ts";
 import { badge, formatBytes, lastSyncLabel, statusSentence, syncView, tooBigText } from "../../extension/src/ui/status.ts";
 import { CHECK_EVERY_MS, isNewer, parseVersion, pendingUpdate, shouldCheck, updateFromRelease } from "../../extension/src/ui/update.ts";
+import { settingsFrom } from "../../extension/src/settings.ts";
 import { DOWNLOAD_PAGE } from "../../shared/release.ts";
 
 // Pure parts of the student-facing UI (extension/src/ui/, extension/src/autofill/*.ts specs).
@@ -44,13 +45,43 @@ test("status sentence: connected with and without data, connecting, off, errors"
   assert.equal(statusSentence({ enabled: true, synced: false }).text, "Conectando…"); // nothing written yet
   assert.equal(statusSentence({ enabled: true, agent: at("off"), synced: true }).text, "Conectando…"); // switched back on, starting
   const off = statusSentence({ enabled: false, agent: at("connected"), synced: true });
-  assert.deepEqual([off.tone, off.text], ["off", "Apagado: actívalo en Ajustes, en el panel de Uniovi Virtual"]);
+  assert.deepEqual([off.tone, off.text], ["off", "Apagado"]);
   assert.equal(statusSentence({ enabled: true, agent: at("offline", "socket closed"), synced: true }).tone, "error");
   const rejected = statusSentence({ enabled: true, agent: at("rejected", "bad-secret"), synced: true });
   assert.equal(rejected.tone, "error");
-  assert.match(rejected.hint!, /Conectar con mi IA/);
+  // The switch «Conectar con mi IA» is gone from «Ajustes» (SPEC 4.3): the hint sends to «Conecta tus IAs».
+  assert.match(rejected.hint!, /Conecta tus IAs/);
+  assert.doesNotMatch(rejected.hint!, /Conectar con mi IA/);
   // «Cambiar enlace» gives a new id, so the relay's fresh Durable Object accepts us (agent/identity.ts).
   assert.match(rejected.hint!, /Cambiar enlace.*enlace nuevo/);
+});
+
+test("«Ajustes» (SPEC 4.3): three options the student sets, the rest fixed", () => {
+  // Nothing saved yet: 40 MB, announcements and grades on; all courses, every 6 h, files saved.
+  assert.deepEqual(settingsFrom(undefined), {
+    courseScope: "all",
+    autoSync: true,
+    autoSyncHours: 6,
+    downloadFiles: true,
+    maxFileMB: 40,
+    replyWindowDays: 120,
+    notify: true,
+    syncGrades: true,
+  });
+  // What she changes in «Ajustes» is kept.
+  const mine = settingsFrom({ maxFileMB: 100, notify: false, syncGrades: false });
+  assert.deepEqual([mine.maxFileMB, mine.notify, mine.syncGrades], [100, false, false]);
+  // Options an older version let her change come back to the fixed values.
+  const old = settingsFrom({ courseScope: "inprogress", autoSync: false, autoSyncHours: 24, downloadFiles: false, replyWindowDays: 7 });
+  assert.deepEqual([old.courseScope, old.autoSync, old.autoSyncHours, old.downloadFiles, old.replyWindowDays], ["all", true, 6, true, 120]);
+});
+
+test("«Ajustes» shows only the SPEC 4.3 options and the «no oficial» notice", () => {
+  const html = readFileSync(new URL("../../extension/src/home.html", import.meta.url), "utf8");
+  const settings = /<details id="settings"[\s\S]*?<\/details>/.exec(html)![0];
+  const ids = [...settings.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["settings", "openConnect", "maxFileMB", "notify", "syncGrades"]);
+  assert.match(settings, /Herramienta no oficial, sin relación con la Universidad de Oviedo/);
 });
 
 test("no technical words in what the student reads", () => {

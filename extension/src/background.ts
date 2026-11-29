@@ -3,9 +3,10 @@ import { isWarming, warmTextCache } from "../../shared/mcp/extract.ts";
 import { LATEST_RELEASE_API } from "../../shared/release.ts";
 import { isUpload, type Resource, type Snapshot, UPLOAD_SECTION } from "../../shared/types.ts";
 import { initAgent, startAgent } from "./agent/index.ts";
+import { AGENT_KEYS } from "./agent/state.ts";
 import { type BridgeDeps, DEV_BRIDGE_KEY, devBridgeOn, sendToBridge } from "./bridge.ts";
 import { knownFiles } from "./download.ts";
-import { DEFAULT_SETTINGS, getSettings, type Message, type Reply, type Settings, type SyncState, TOO_BIG_KEY, type TooBigNotice } from "./messages.ts";
+import { DEFAULT_SETTINGS, getSettings, type Message, type Reply, type Settings, settingsFrom, type SyncState, TOO_BIG_KEY, type TooBigNotice } from "./messages.ts";
 import { idbStore } from "./store/idb.ts";
 import { badge } from "./ui/status.ts";
 import { shouldCheck, UPDATE_KEYS, updateFromRelease } from "./ui/update.ts";
@@ -83,7 +84,19 @@ const bridgeDeps: BridgeDeps = {
  * Stores the snapshot locally (chrome.storage for the panel, IndexedDB for the AI), notifies about
  * new posts, then, for developers who switched it on, delivers it to the local dev bridge.
  */
-async function onSnapshot(snapshot: Snapshot) {
+// Storing a sync and deleting the grades take turns, so neither writes back an older copy over the other.
+let snapshotTurn: Promise<unknown> = Promise.resolve();
+function inTurn(job: () => Promise<void>): Promise<void> {
+  const run = snapshotTurn.then(job, job);
+  snapshotTurn = run.catch(() => undefined);
+  return run;
+}
+
+const onSnapshot = (collected: Snapshot) => inTurn(() => storeSnapshot(collected));
+
+async function storeSnapshot(collected: Snapshot) {
+  // Grades switched off while this sync was running: they are not stored (SPEC 4.3).
+  const snapshot = (await getSettings()).syncGrades ? collected : withoutGrades(collected);
   await idbStore.saveSnapshot(snapshot);
   const { snapshot: prev, seen } = (await chrome.storage.local.get(["snapshot", "seen"])) as { snapshot?: Snapshot; seen?: unknown };
   await chrome.storage.local.set({
@@ -93,6 +106,21 @@ async function onSnapshot(snapshot: Snapshot) {
     ...(seen ? {} : { seen: seenAll(snapshot) }),
   });
   if (prev) await notifyNewPosts(prev, snapshot);
+  await flushBridge();
+}
+
+function withoutGrades(s: Snapshot): Snapshot {
+  const { grades: _, ...rest } = s;
+  return rest;
+}
+
+/** «Dejar que mi IA vea mis notas» is off: the grades already stored go now, not at the next sync (SPEC 4.3). */
+async function dropGrades() {
+  const saved = await idbStore.snapshot(); // the copy the AI reads
+  if (saved?.grades) await idbStore.saveSnapshot(withoutGrades(saved));
+  const { snapshot } = (await chrome.storage.local.get("snapshot")) as { snapshot?: Snapshot }; // the panel's copy
+  if (!snapshot?.grades) return;
+  await chrome.storage.local.set({ snapshot: withoutGrades(snapshot), ...((await bridgeDeps.isOn()) ? { pendingBridge: true } : {}) });
   await flushBridge();
 }
 
@@ -178,6 +206,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     const before = (changes.settings.oldValue as Partial<Settings> | undefined)?.maxFileMB ?? DEFAULT_SETTINGS.maxFileMB;
     const after = (changes.settings.newValue as Partial<Settings> | undefined)?.maxFileMB ?? DEFAULT_SETTINGS.maxFileMB;
     if (before !== after) void changeNotice((n) => (n ? null : undefined));
+    if (!settingsFrom(changes.settings.newValue).syncGrades) void inTurn(dropGrades);
   }
   if (UPDATE_KEYS.devApi in changes && changes[UPDATE_KEYS.devApi]!.newValue) void checkForUpdate(true);
   if (DEV_BRIDGE_KEY in changes) {
@@ -389,6 +418,9 @@ async function openPanel(windowId: number | undefined): Promise<void> {
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   void ensureAlarms();
   void startAgent();
+  // «Conectar con mi IA» is no longer in «Ajustes» (SPEC 4.3): whoever had switched it off gets it back on,
+  // or they could never turn it on again. (Developer scripts still set it to false after installing.)
+  if (reason === "update") void chrome.storage.local.remove(AGENT_KEYS.enabled);
   if (reason === "install") void chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
 });
 chrome.runtime.onStartup.addListener(() => {

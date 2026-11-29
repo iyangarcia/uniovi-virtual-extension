@@ -83,7 +83,7 @@ On the real sites, logged in:
 
 - [ ] Close every Chrome window (and check Task Manager: no `chrome.exe` left). Ask the AI something: it shows the Spanish "Uniovi Virtual no está conectado: abre Chrome…" message, not a generic error.
 - [ ] Open Chrome (without opening the campus). Within about a minute the same question works.
-- [ ] Turn off **Conectar con mi IA** in the side panel (Ajustes): the AI gets the same message. Turn it on: it works again.
+- [ ] With `aiConnection: false` set from the service worker console (no switch in «Ajustes» any more, SPEC 4.3): the AI gets the same message. Reloading the extension (an update) turns it back on.
 - [ ] Laptop suspended for an hour, then resumed: it reconnects by itself.
 
 ## 5. Update v1 → v2
@@ -101,14 +101,9 @@ With a real install that has synced and has a connected AI:
 - [ ] Clicking the extension icon opens the side panel; the badge still shows «…» while syncing and «!» on an error.
 - [ ] Fresh profile: the panel shows the «Conecta tu IA» card; «Conectar mi IA» opens the «Conecta tus IAs» page. After the AI's first request the card becomes the status line with Copiar enlace.
 - [ ] The panel stays open when switching tabs.
-<<<<<<< HEAD
 - [ ] On the campus `/my/`, «Abrir Uniovi Virtual» opens the side panel (or, if Chrome refuses, home.html as a tab). The welcome page's «Abrir el panel de Uniovi Virtual» does the same.
 - [ ] Top of the panel: «Actualizar ahora» is grey with «✓ Al día · …» (green) under it; clicking it turns it yellow «Actualizando…» with a short line («Foros 3 de 12: Avisos», «Guardando archivos 4 de 30: …»); closing the campus mid-sync leaves the red «no se terminó» line; with no campus tab open, the click shows why in red. Light, dark and narrow panel: nothing cut except long names ending in «…».
-- [ ] «Ajustes»: Conectar con mi IA, every sync setting, «Dejar que mi IA vea mis notas», Tu enlace + Copiar enlace, Cambiar enlace (two-step), Conectar otra IA, Espacio usado, version line.
-=======
-- [ ] On the campus `/my/`, «Abrir Uniovi Virtual» opens the side panel (or, if Chrome refuses, home.html as a tab).
-- [ ] «Ajustes»: Conectar con mi IA, Sincronizar ahora, every sync setting, «Dejar que mi IA vea mis notas», Tu enlace + Copiar enlace, Cambiar enlace (two-step), Conectar otra IA, Espacio usado, version line.
->>>>>>> worktree-pantalla-conecta
+- [ ] «Ajustes» shows only (SPEC 4.3): «Conecta tus IAs» (opens that page), Tamaño máximo de archivo (40), Avisarme de anuncios nuevos, Dejar que mi IA vea mis notas, and the «no oficial» line. Unticking the grades: the AI's `get_grades` says they are off straight away, without a sync.
 - [ ] Courses → sections → files match the campus.
 - [ ] Sort by name, date and course; the filter box narrows the list; text search finds a phrase inside a PDF.
 - [ ] "Nuevo" marks appear for files since the last visit and clear after it.

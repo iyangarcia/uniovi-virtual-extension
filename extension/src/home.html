@@ -151,16 +151,6 @@
       .settings label { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
       .settings input[type="number"] { width: 4em; }
       .settings .small { font-size: 12px; color: var(--muted); }
-      .settings .danger { color: var(--err); }
-      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-      .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 15px; font-weight: 600; cursor: pointer; }
-      .switch input { appearance: none; width: 46px; height: 26px; border-radius: 13px; background: var(--line); position: relative; cursor: pointer; flex: none; margin: 0; transition: background .15s; }
-      .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-      .switch input:checked { background: var(--accent); }
-      .switch input:checked::after { left: 23px; }
-      #confirmRotate { margin-top: 6px; padding: 8px; border-radius: 8px; background: var(--err-bg); }
-      #confirmRotate .row { margin-top: 6px; }
-      #linkBox { width: 100%; font: 11px ui-monospace, monospace; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); }
 
       /* ---- viewer mode (home.html?open=<key>) */
       body.viewer { overflow: hidden; }
@@ -206,37 +196,15 @@
 
       <details id="settings" class="settings">
         <summary>Ajustes</summary>
-        <label class="switch"><span>Conectar con mi IA</span><input type="checkbox" role="switch" id="aiConnection" checked /></label>
+        <!-- Only these options (SPEC 4.3); the rest are fixed in settings.ts (FIXED_SETTINGS). -->
+        <button id="openConnect" class="btn" type="button">Conecta tus IAs</button>
         <div class="block">
-          <strong>Sincronización</strong>
-          <label>Asignaturas
-            <select id="courseScope">
-              <option value="inprogress">Solo las de este curso</option>
-              <option value="all">Todas (también pasadas)</option>
-            </select>
-          </label>
-          <label><input type="checkbox" id="autoSync" /> Actualizar sola cada <input type="number" id="autoSyncHours" min="1" /> h</label>
-          <label><input type="checkbox" id="downloadFiles" /> Guardar archivos de hasta <input type="number" id="maxFileMB" min="1" /> MB</label>
-          <label>Respuestas del foro de los últimos <input type="number" id="replyWindowDays" min="0" /> días</label>
+          <label>Tamaño máximo de archivo: <input type="number" id="maxFileMB" min="1" /> MB</label>
+          <div class="small">Los más grandes se quedan como enlace al campus.</div>
           <label><input type="checkbox" id="notify" /> Avisarme de anuncios nuevos</label>
           <label><input type="checkbox" id="syncGrades" /> Dejar que mi IA vea mis notas</label>
         </div>
-        <div class="block">
-          <strong>Tu enlace</strong>
-          <input id="linkBox" readonly aria-label="Tu enlace para la IA" />
-          <div class="small">Es privado: quien lo tenga puede leer tus apuntes. No lo compartas.</div>
-          <div class="row" style="margin-top: 6px">
-            <button id="copyLink" class="btn small" type="button">Copiar enlace</button>
-            <button id="rotate" class="btn small" type="button">Cambiar enlace</button>
-            <button id="otherAi" class="btn small" type="button">Conectar otra IA</button>
-          </div>
-          <div id="confirmRotate" hidden>
-            <div class="danger">El enlace antiguo dejará de funcionar y tendrás que pegar el nuevo en tu IA.</div>
-            <div class="row"><button id="rotateYes" class="btn small" type="button">Sí, cambiar</button><button id="rotateNo" class="btn small" type="button">Cancelar</button></div>
-          </div>
-        </div>
-        <div class="block small" id="usage">Espacio usado: …</div>
-        <div class="block small" id="diag"></div>
+        <p class="block small">Herramienta no oficial, sin relación con la Universidad de Oviedo.</p>
       </details>
     </main>
     <div id="dropHint" hidden>Suelta aquí tus archivos para añadirlos a Mis apuntes</div>

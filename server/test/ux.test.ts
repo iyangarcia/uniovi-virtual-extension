@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { chatgpt } from "../../extension/src/autofill/chatgpt.ts";
 import { claude } from "../../extension/src/autofill/claude.ts";
 import { gemini } from "../../extension/src/autofill/gemini.ts";
-import { badge, formatBytes, lastSyncLabel, statusSentence, tooBigText } from "../../extension/src/ui/status.ts";
+import { badge, formatBytes, lastSyncLabel, statusSentence, syncView, tooBigText } from "../../extension/src/ui/status.ts";
 import { CHECK_EVERY_MS, isNewer, parseVersion, pendingUpdate, shouldCheck, updateFromRelease } from "../../extension/src/ui/update.ts";
 import { DOWNLOAD_PAGE } from "../../shared/release.ts";
 
@@ -67,6 +67,21 @@ test("no technical words in what the student reads", () => {
     const visible = html.replace(/<style>[\s\S]*?<\/style>/, "").replace(/<details[\s\S]*?<\/details>/, "").replace(/<div id="maint"[\s\S]*?<\/div>/, "");
     assert.doesNotMatch(visible.replace(/<[^>]+>/g, " "), /servidor|t[uú]nel|relay|\bnode\b|helper/i, file);
   }
+});
+
+test("«Actualizar» button: yellow while updating, grey otherwise; green, grey or red line", () => {
+  const now = Date.parse("2026-11-29T12:00:00Z");
+  assert.deepEqual(syncView({ running: true, text: "Foros 3 de 12: Avisos" }, now), { label: "Actualizando…", button: "busy", line: "Foros 3 de 12: Avisos", lineTone: "busy" });
+  assert.equal(syncView({ running: true, text: "" }, now).line, "Empezando…");
+  assert.deepEqual(syncView({ lastSync: now - 5 * 60_000 }, now), { label: "Actualizar ahora", button: "off", line: "✓ Al día · hace 5 minutos", lineTone: "ok" });
+  const old = syncView({ lastSync: now - 3 * 86400_000 }, now);
+  assert.equal(old.lineTone, "off");
+  assert.equal(old.line, "Última actualización: hace 3 días");
+  assert.equal(syncView(undefined, now).lineTone, "off");
+  assert.match(syncView(undefined, now).line, /Abre el Campus Virtual/);
+  // «Sincronización a medias»: red, and the button still works (grey).
+  const cut = syncView({ running: false, error: true, text: "La sincronización no se terminó…", lastSync: now - 60_000 }, now);
+  assert.deepEqual(cut, { label: "Actualizar ahora", button: "off", line: "La sincronización no se terminó…", lineTone: "error" });
 });
 
 test("last sync label and sizes", () => {

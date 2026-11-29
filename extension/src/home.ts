@@ -1,9 +1,11 @@
 // The Uniovi Virtual side panel (the extension icon opens it: manifest `side_panel`), top to bottom:
+// - «Actualizar ahora» (grey) / «Actualizando…» (yellow) with one short line under it: progress,
+//   «Al día», or what went wrong; then the «archivo demasiado grande» line;
 // - a «Conecta tu IA» card until an AI has made its first request, then the status line + Copiar enlace;
 // - "Mis apuntes": the student's synced course files, read straight from the extension's IndexedDB.
 //   Courses → sections → files, filter, sort, search inside the text. The title opens the file in the
 //   viewer tab; the rest (Ventana nueva, Descargar, Borrar) is in each row's «⋯» menu;
-// - «Ajustes»: Conectar con mi IA, Sincronizar ahora, sync settings, Tu enlace / Cambiar enlace.
+// - «Ajustes»: Conectar con mi IA, sync settings, Tu enlace / Cambiar enlace.
 // «Añadir archivo» (button or drag and drop) stores the student's own files under «Mis archivos»
 // (key `upload:<uuid>`, never in the snapshot); only those have «Borrar».
 // The same page opened as a tab with `?open=<key>` is the viewer (see viewer() below).
@@ -43,7 +45,7 @@ import { idbStore } from "./store/idb.ts";
 import { copyText, flash, updateNotice } from "./ui/dom.ts";
 import { currentLink } from "./ui/link.ts";
 import { openSidePanel } from "./ui/sidepanel.ts";
-import { formatBytes, lastSyncLabel, statusSentence, tooBigText } from "./ui/status.ts";
+import { formatBytes, statusSentence, syncView, tooBigText } from "./ui/status.ts";
 import { pendingUpdate, UPDATE_KEYS } from "./ui/update.ts";
 
 const CAMPUS_URL = "https://www.campusvirtual.uniovi.es/";
@@ -522,15 +524,16 @@ async function renderStatus(): Promise<void> {
   const toggle = $<HTMLInputElement>("aiConnection");
   if (document.activeElement !== toggle) toggle.checked = enabled;
 
-  const busy = !!sync?.running || !!sync?.error;
-  const syncLine = $("syncLine");
-  syncLine.hidden = !busy;
-  syncLine.textContent = busy ? sync!.text : "";
-  syncLine.classList.toggle("error", !!sync?.error);
-  const syncText = $("syncText");
-  syncText.textContent = busy ? sync!.text : lastSyncLabel(sync?.lastSync);
-  syncText.classList.toggle("error", !!sync?.error);
-  $<HTMLButtonElement>("sync").disabled = !!sync?.running;
+  // «Actualizar ahora» / «Actualizando…» and the line under it (SPEC 3.1, 4.2), incl. «sincronización a medias».
+  const sv = syncView(sync);
+  const syncBtn = $<HTMLButtonElement>("sync");
+  syncBtn.textContent = sv.label;
+  syncBtn.className = `syncbtn ${sv.button}`;
+  syncBtn.disabled = sv.button === "busy";
+  const syncState = $("syncState");
+  syncState.textContent = sv.line;
+  syncState.className = `syncstate ${sv.lineTone}`;
+  syncState.title = sv.line; // the whole text when a long forum or file name is cut with «…»
 
   // Campus files over «Tamaño máximo de archivo» (SPEC 4.4). Shown here means seen: the icon's red dot goes off.
   const tooBig = got[TOO_BIG_KEY] as TooBigNotice | undefined;
@@ -605,9 +608,11 @@ function initHome(): void {
     try {
       await send({ type: "start-sync" });
     } catch (err) {
-      const t = $("syncText");
+      // Why it could not start (no campus tab open…): red under the button until the next change.
+      const t = $("syncState");
       t.textContent = err instanceof Error ? err.message : String(err);
-      t.classList.add("error");
+      t.title = t.textContent;
+      t.className = "syncstate error";
     }
   });
 

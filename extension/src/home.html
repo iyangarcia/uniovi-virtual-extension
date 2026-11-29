@@ -54,6 +54,16 @@
       .status.error { background: var(--err-bg); color: var(--err); }
       .status.off { background: var(--off-bg); color: var(--off); }
       .status .btn { color: var(--text); flex: none; }
+      /* «Actualizar ahora» / «Actualizando…» (SPEC 3.1): grey when it can be clicked, yellow while updating. */
+      .syncbtn { display: block; width: 100%; padding: 10px; border-radius: 10px; font-size: 15px; font-weight: 700; border: 1px solid var(--line); background: var(--off-bg); color: var(--off); }
+      .syncbtn:hover { border-color: var(--accent); color: var(--text); }
+      .syncbtn.busy, .syncbtn.busy:hover { background: var(--busy-bg); color: var(--busy); border-color: var(--busy-bg); }
+      .syncbtn:disabled { opacity: 1; }
+      .syncstate { margin: 4px 2px 8px; font-size: 13px; color: var(--off); }
+      .syncstate.ok { color: var(--ok); }
+      /* Progress changes many times a second: one line, long forum or file names end in «…». */
+      .syncstate.busy { color: var(--busy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .syncstate.error { color: var(--err); }
       .syncline { margin: 0 0 8px; font-size: 13px; color: var(--muted); white-space: pre-wrap; }
       .syncline.error { color: var(--err); }
       .update { border: 1px solid var(--accent); background: var(--card); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; }
@@ -148,8 +158,6 @@
       .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
       .switch input:checked { background: var(--accent); }
       .switch input:checked::after { left: 23px; }
-      #syncText { flex: 1; color: var(--muted); white-space: pre-wrap; }
-      #syncText.error { color: var(--err); }
       #confirmRotate { margin-top: 6px; padding: 8px; border-radius: 8px; background: var(--err-bg); }
       #confirmRotate .row { margin-top: 6px; }
       #linkBox { width: 100%; font: 11px ui-monospace, monospace; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); }
@@ -164,6 +172,10 @@
       <header class="top"><img src="icons/icon48.png" alt="" /><h1>Uniovi Virtual</h1></header>
       <div id="update"></div>
 
+      <button id="sync" class="syncbtn" type="button">Actualizar ahora</button>
+      <p id="syncState" class="syncstate"></p>
+      <p id="tooBigLine" class="syncline error" hidden></p>
+
       <section id="connect" class="connect" hidden>
         <h2>Conecta tu IA</h2>
         <p>Falta un paso: conecta tu IA (Claude, ChatGPT o Gemini) para que pueda leer tus apuntes y avisos del Campus Virtual. Solo se hace una vez.</p>
@@ -173,8 +185,6 @@
         <div class="words"><div class="text">Conectando…</div><div class="hint"></div></div>
         <button id="copy" class="btn small" type="button" hidden>Copiar enlace</button>
       </div>
-      <p id="syncLine" class="syncline" hidden></p>
-      <p id="tooBigLine" class="syncline error" hidden></p>
 
       <section id="files" aria-labelledby="filesTitle">
         <div class="files-head">
@@ -197,10 +207,6 @@
       <details id="settings" class="settings">
         <summary>Ajustes</summary>
         <label class="switch"><span>Conectar con mi IA</span><input type="checkbox" role="switch" id="aiConnection" checked /></label>
-        <div class="block row">
-          <span id="syncText"></span>
-          <button id="sync" class="btn small" type="button">Sincronizar ahora</button>
-        </div>
         <div class="block">
           <strong>Sincronización</strong>
           <label>Asignaturas

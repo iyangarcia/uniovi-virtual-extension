@@ -51,7 +51,7 @@ export async function collect(client: MoodleClient, opts: CollectOptions): Promi
     warnings.add(msg);
   };
 
-  opts.onProgress("Listing courses…");
+  opts.onProgress("Buscando tus asignaturas…");
   const courses = await getCourses(client, opts.courseScope, warn);
 
   const resources: Resource[] = [];
@@ -61,22 +61,22 @@ export async function collect(client: MoodleClient, opts: CollectOptions): Promi
     const r = await getCourseContents(client, course, warn, opts.onText ?? (() => undefined));
     resources.push(...r.resources);
     forums.push(...r.forums);
-    opts.onProgress(`Course contents ${++done}/${courses.length}`);
+    opts.onProgress(`Asignaturas ${++done} de ${courses.length}`);
   });
 
-  opts.onProgress("Reading forums…");
+  opts.onProgress("Leyendo foros…");
   const posts: ForumPost[] = [];
   done = 0;
   await mapLimit(forums, 3, async (forum) => {
     posts.push(...(await getForumPosts(client, forum, opts.replyWindowDays, warn)));
-    opts.onProgress(`Forums ${++done}/${forums.length}`);
+    opts.onProgress(`Foros ${++done} de ${forums.length}: ${forum.name}`);
   });
 
-  opts.onProgress("Reading assignments and calendar…");
+  opts.onProgress("Leyendo tareas y calendario…");
   const assignments = await getAssignments(client, courses, warn);
   const events = await getEvents(client, warn);
 
-  opts.onProgress("Reading grades and teachers…");
+  opts.onProgress("Leyendo notas y profesores…");
   const grades: GradeItem[] = [];
   const teachers: Teacher[] = [];
   const myGroups: Record<number, string[]> = {};

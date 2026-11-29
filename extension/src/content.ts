@@ -54,7 +54,7 @@ async function runSync() {
     // Pages, links, quizzes, assignments and the course pages: stored as text, only when changed.
     let changedTexts = 0;
     for (const [i, t] of texts.entries()) {
-      progress(`Guardando páginas ${i + 1}/${texts.length}`);
+      progress(`Guardando páginas ${i + 1} de ${texts.length}`);
       if (await send<boolean>({ type: "upload-text", ...t })) changedTexts++;
     }
     const files = await uploadPendingFiles(true);
@@ -90,7 +90,7 @@ async function uploadPendingFiles(reportProgress: boolean): Promise<{ uploaded: 
   let uploaded = 0;
   let failed = 0;
   for (const [i, r] of todo.entries()) {
-    if (reportProgress) progress(`Guardando archivos ${i + 1}/${todo.length}: ${r.filename ?? r.name}`);
+    if (reportProgress) progress(`Guardando archivos ${i + 1} de ${todo.length}: ${r.filename ?? r.name}`);
     try {
       if (await uploadFile(r, maxBytes)) uploaded++;
     } catch (err) {

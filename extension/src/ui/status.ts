@@ -77,6 +77,31 @@ export function lastSyncLabel(lastSync: number | undefined, now = Date.now()): s
   return `Última actualización: ${when}`;
 }
 
+/** What the «Actualizar» button at the top of the side panel shows (SPEC 3.1, 4.2). */
+export interface SyncView {
+  /** The button's text. */
+  label: string;
+  /** busy = yellow (updating, not clickable); off = grey (clickable). */
+  button: "busy" | "off";
+  /** The short line under the button. */
+  line: string;
+  /** ok = green (up to date), busy = yellow, error = red (look at this), off = grey. */
+  lineTone: Tone;
+}
+
+/** Synced less than this long ago counts as «al día» (the AI's sync_status warns after 24 h too). */
+const FRESH_MS = 24 * 3600_000;
+
+export function syncView(s: { running?: boolean; text?: string; error?: boolean; lastSync?: number } | undefined, now = Date.now()): SyncView {
+  if (s?.running) return { label: "Actualizando…", button: "busy", line: s.text || "Empezando…", lineTone: "busy" };
+  const label = "Actualizar ahora";
+  if (s?.error) return { label, button: "off", line: s.text ?? "", lineTone: "error" };
+  if (s?.lastSync && now - s.lastSync < FRESH_MS) {
+    return { label, button: "off", line: `✓ Al día · ${lastSyncLabel(s.lastSync, now).replace("Última actualización: ", "")}`, lineTone: "ok" };
+  }
+  return { label, button: "off", line: lastSyncLabel(s?.lastSync, now), lineTone: "off" };
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;

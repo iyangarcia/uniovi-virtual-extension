@@ -96,6 +96,14 @@ test("panel style (SPEC 4.2): grey type labels, no large shadows, blue only on w
   for (const m of html.matchAll(/box-shadow:\s*[^;]*?(\d+)px\s+rgba/g)) assert.ok(Number(m[1]) <= 8, `shadow blur ${m[1]}px`);
 });
 
+test("«No pude rellenarlo solo» is red, not yellow, on the page and in the AI's tab (SPEC 4.2)", () => {
+  const read = (f: string) => readFileSync(new URL(`../../extension/src/${f}`, import.meta.url), "utf8");
+  assert.match(read("welcome.html"), /\.result\.error \{[^}]*var\(--err-bg\)[^}]*var\(--err\)/);
+  assert.doesNotMatch(read("welcome.html"), /\.result\.warn/);
+  assert.match(read("welcome.ts"), /outcome\.ok \? "ok" : "error"/);
+  assert.match(read("autofill/engine.ts"), /: "background:#fde8e7;color:#8c1d18;/);
+});
+
 test("no technical words in what the student reads", () => {
   const states = ["off", "connecting", "connected", "rejected", "offline"] as const;
   for (const enabled of [true, false])

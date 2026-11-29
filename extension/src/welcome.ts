@@ -54,7 +54,7 @@ function aiButton(id: AiId): HTMLElement {
       await copied;
       const outcome = await autoConnect(spec, link, permission, dev ?? spec.startUrl);
       result.hidden = false;
-      result.className = `result ${outcome.ok ? "ok" : "warn"}`;
+      result.className = `result ${outcome.ok ? "ok" : "error"}`;
       result.textContent = !outcome.ok ? FAIL : typeof done === "string" ? done : done(outcome.result);
       result.dataset.outcome = outcome.ok ? "ok" : outcome.reason;
       button.disabled = false;

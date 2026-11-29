@@ -40,7 +40,8 @@
       .result { font-size: 15px; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
       .result[hidden] { display: none; }
       .result.ok { background: var(--ok-bg); color: var(--ok); }
-      .result.warn { background: var(--busy-bg); color: var(--busy); }
+      /* SPEC 4.2: red = something failed and the student has to act (here: paste the link). */
+      .result.error { background: var(--err-bg); color: var(--err); }
       #linkBox { width: 100%; font: 13px ui-monospace, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--fg); }
       .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
       .small { font-size: 15px; margin-top: 6px; }

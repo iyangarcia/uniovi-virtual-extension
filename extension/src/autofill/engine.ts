@@ -46,7 +46,8 @@ export async function fillConnector(args: FillArgs): Promise<FillResult> {
       note.style.cssText =
         `position:fixed;z-index:2147483647;left:50%;${dialogOpen ? "top:16px" : "bottom:24px"};transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));` +
         "padding:14px 44px 14px 18px;border-radius:12px;font:16px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);" +
-        (kind !== "fail" ? "background:#1b5e20;color:#fff;" : "background:#fff3cd;color:#3d2c00;border:1px solid #e0b000;");
+        // SPEC 4.2: green when it worked, red when the student has to paste the link by hand.
+        (kind !== "fail" ? "background:#1b5e20;color:#fff;" : "background:#fde8e7;color:#8c1d18;border:1px solid #b3261e;");
       const title = document.createElement("strong");
       title.textContent = "Uniovi Virtual: ";
       const text = document.createElement("span");

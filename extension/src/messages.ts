@@ -1,5 +1,6 @@
 import type { Resource, Snapshot } from "../../shared/types.ts";
 import { type Settings, settingsFrom } from "./settings.ts";
+import { SYNC_ERRORS } from "./ui/status.ts";
 
 // Messages between the extension pages (side panel home.html, welcome.html) / content script / background service worker.
 // Only the background worker talks to the local dev bridge (127.0.0.1), and only when devBridge is
@@ -56,8 +57,9 @@ export interface TooBigNotice {
 }
 
 export async function send<T>(msg: Message): Promise<T> {
-  const reply = (await chrome.runtime.sendMessage(msg)) as Reply<T> | undefined;
-  if (!reply) throw new Error("No reply from background worker");
+  // Chrome's own errors here ("Could not establish connection…") are English: the student reads ours.
+  const reply = (await chrome.runtime.sendMessage(msg).catch((e: unknown) => console.warn("[uniovi] send", e))) as Reply<T> | undefined;
+  if (!reply) throw new Error(SYNC_ERRORS.extension);
   if (!reply.ok) throw new Error(reply.error);
   return reply.data;
 }

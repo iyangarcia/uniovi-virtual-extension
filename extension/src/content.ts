@@ -2,8 +2,9 @@ import type { Resource, Snapshot } from "../../shared/types.ts";
 import { collect } from "./collector.ts";
 import { decideResponse, type KnownFile, needsDownload, readLimited, tooBigBeforeFetch } from "./download.ts";
 import { getSettings, send, type Message, type Reply } from "./messages.ts";
-import { MoodleClient, readPageConfig } from "./moodle.ts";
+import { MoodleClient, MoodleError, readPageConfig } from "./moodle.ts";
 import { isDashboard, mountPanel } from "./panel.ts";
+import { SYNC_ERRORS, syncErrorText } from "./ui/status.ts";
 
 let running = false;
 
@@ -14,11 +15,11 @@ function progress(text: string, isRunning = true, error = false) {
 chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse: (r: Reply) => void) => {
   if (msg.type !== "run-sync") return false;
   if (running) {
-    sendResponse({ ok: false, error: "A sync is already running in this tab" });
+    sendResponse({ ok: false, error: SYNC_ERRORS.running });
     return false;
   }
   if (!readPageConfig()) {
-    sendResponse({ ok: false, error: "Not logged in to Uniovi Virtual in this tab" });
+    sendResponse({ ok: false, error: SYNC_ERRORS.login });
     return false;
   }
   sendResponse({ ok: true, data: null });
@@ -39,7 +40,7 @@ async function runSync() {
   running = true;
   try {
     const cfg = readPageConfig();
-    if (!cfg) throw new Error("No has iniciado sesión (falta sesskey)");
+    if (!cfg) throw new MoodleError("no sesskey on this page", "sesskey");
     const settings = await getSettings();
     const texts: Array<{ resource: Resource & { filename: string }; text: string }> = [];
     const snapshot = await collect(new MoodleClient(cfg), {
@@ -64,7 +65,9 @@ async function runSync() {
       (files.failed ? ` (${files.failed} fallidos)` : "");
     progress(summary, false);
   } catch (err) {
-    progress(err instanceof Error ? err.message : String(err), false, true);
+    // The student reads a plain sentence; the technical detail stays in the console.
+    console.warn("[uniovi] sync", err);
+    progress(syncErrorText(err), false, true);
   } finally {
     running = false;
   }

@@ -4,12 +4,15 @@ import { test } from "node:test";
 import { chatgpt } from "../../extension/src/autofill/chatgpt.ts";
 import { claude } from "../../extension/src/autofill/claude.ts";
 import { gemini } from "../../extension/src/autofill/gemini.ts";
-import { badge, formatBytes, lastSyncLabel, statusSentence, syncView, tooBigText } from "../../extension/src/ui/status.ts";
+import { badge, formatBytes, lastSyncLabel, statusSentence, SYNC_ERRORS, syncErrorText, syncView, tooBigText } from "../../extension/src/ui/status.ts";
 import { CHECK_EVERY_MS, isNewer, parseVersion, pendingUpdate, shouldCheck, updateFromRelease } from "../../extension/src/ui/update.ts";
 import { settingsFrom } from "../../extension/src/settings.ts";
 import { DOWNLOAD_PAGE } from "../../shared/release.ts";
 
 // Pure parts of the student-facing UI (extension/src/ui/, extension/src/autofill/*.ts specs).
+
+/** Like moodle.ts MoodleError (that file needs the DOM, which the tests don't have). */
+const moodleError = (message: string, errorcode?: string) => Object.assign(new Error(message), { errorcode });
 
 const at = (state: "off" | "connecting" | "connected" | "rejected" | "offline", error?: string) => ({ state, since: 0, ...(error ? { error } : {}) });
 
@@ -113,6 +116,18 @@ test("«Actualizar» button: yellow while updating, grey otherwise; green, grey 
   // «Sincronización a medias»: red, and the button still works (grey).
   const cut = syncView({ running: false, error: true, text: "La sincronización no se terminó…", lastSync: now - 60_000 }, now);
   assert.deepEqual(cut, { label: "Actualizar ahora", button: "off", line: "La sincronización no se terminó…", lineTone: "error" });
+});
+
+test("update errors: plain Spanish with what to do, never the technical message (SPEC 4.2, 5.5)", () => {
+  assert.equal(syncErrorText(moodleError("core_course_get_enrolled_courses_by_timeline_classification: x", "servicerequireslogin")), SYNC_ERRORS.login);
+  assert.equal(syncErrorText(moodleError("no sesskey on this page", "sesskey")), SYNC_ERRORS.login);
+  assert.equal(syncErrorText(moodleError("GET /my/courses.php: HTTP 500")), SYNC_ERRORS.other);
+  assert.equal(syncErrorText(new TypeError("Failed to fetch")), SYNC_ERRORS.other);
+  assert.equal(syncErrorText("raro"), SYNC_ERRORS.other);
+  for (const text of Object.values(SYNC_ERRORS)) {
+    assert.doesNotMatch(text, /sesskey|HTTP|worker|background|sync|servidor|relay|MCP/i, text);
+    assert.ok(text.length <= 100, text);
+  }
 });
 
 test("last sync label and sizes", () => {

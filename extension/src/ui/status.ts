@@ -90,6 +90,28 @@ export interface SyncView {
   lineTone: Tone;
 }
 
+/**
+ * What the red line under «Actualizar ahora» says when an update can't start or stops (SPEC 4.2, 5.5):
+ * plain Spanish and what to do. Technical details go to the console only.
+ */
+export const SYNC_ERRORS = {
+  running: "Ya se está actualizando.",
+  login: "Inicia sesión en el Campus Virtual y vuelve a pulsar «Actualizar ahora».",
+  noCampus: "Abre el Campus Virtual e inicia sesión; después vuelve a pulsar «Actualizar ahora».",
+  tab: "La pestaña del campus no responde: recárgala y vuelve a pulsar «Actualizar ahora».",
+  extension: "La extensión no responde. Cierra este panel y vuelve a abrirlo.",
+  other: "No se pudo terminar de actualizar. Vuelve a pulsar «Actualizar ahora» en un rato.",
+} as const;
+
+/** Moodle's codes for "this session is not logged in" (an expired session included). */
+const LOGIN_CODES = new Set(["servicerequireslogin", "requireloginerror", "invalidsesskey", "sesskey"]);
+
+/** The red line for an error thrown while updating: the campus session ended, or anything else. */
+export function syncErrorText(err: unknown): string {
+  const code = err && typeof err === "object" && "errorcode" in err ? (err as { errorcode?: unknown }).errorcode : undefined;
+  return typeof code === "string" && LOGIN_CODES.has(code) ? SYNC_ERRORS.login : SYNC_ERRORS.other;
+}
+
 /** Synced less than this long ago counts as «al día» (the AI's sync_status warns after 24 h too). */
 const FRESH_MS = 24 * 3600_000;
 

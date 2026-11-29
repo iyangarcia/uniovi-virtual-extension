@@ -8,7 +8,7 @@ import { type BridgeDeps, DEV_BRIDGE_KEY, devBridgeOn, sendToBridge } from "./br
 import { knownFiles } from "./download.ts";
 import { DEFAULT_SETTINGS, getSettings, type Message, type Reply, type Settings, settingsFrom, type SyncState, TOO_BIG_KEY, type TooBigNotice } from "./messages.ts";
 import { idbStore } from "./store/idb.ts";
-import { badge } from "./ui/status.ts";
+import { badge, SYNC_ERRORS } from "./ui/status.ts";
 import { shouldCheck, UPDATE_KEYS, updateFromRelease } from "./ui/update.ts";
 
 const CAMPUS_TAB_PATTERNS = ["https://*.campusvirtual.uniovi.es/*", "https://campusvirtual.uniovi.es/*"];
@@ -277,9 +277,13 @@ async function sendRunSync(tabId: number): Promise<Reply | undefined> {
 async function triggerSync(tabId?: number): Promise<void> {
   const tabs = tabId !== undefined ? [{ id: tabId }] : await chrome.tabs.query({ url: CAMPUS_TAB_PATTERNS });
   const tab = tabs.find((t) => t.id !== undefined);
-  if (!tab?.id) throw new Error("Abre Uniovi Virtual (con sesión iniciada) en una pestaña y vuelve a sincronizar.");
-  const reply = await sendRunSync(tab.id);
-  if (!reply?.ok) throw new Error(reply && !reply.ok ? reply.error : "La pestaña no responde; recárgala.");
+  if (!tab?.id) throw new Error(SYNC_ERRORS.noCampus);
+  const reply = await sendRunSync(tab.id).catch((e: unknown) => {
+    console.warn("[uniovi] run-sync", e);
+    return undefined;
+  });
+  // The campus tab's own reasons (already updating, not logged in) are plain Spanish (content.ts).
+  if (!reply?.ok) throw new Error(reply && !reply.ok ? reply.error : SYNC_ERRORS.tab);
   await setState({ running: true, text: "Empezando…", error: false, tabId: tab.id });
 }
 

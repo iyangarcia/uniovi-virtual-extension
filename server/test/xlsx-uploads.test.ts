@@ -63,12 +63,12 @@ const viaUnix = (serial: number) => {
   return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
 };
 
-test("xlsx: kind by extension or mimetype; binary .xls and .ods stay unreadable", () => {
+test("xlsx: kind by extension or mimetype; binary .xls stays unreadable, .ods has its own reader", () => {
   assert.equal(kindOf({ path: "files/x/notas.xlsx", contentType: "application/octet-stream" }), "xlsx");
   assert.equal(kindOf({ path: "files/x/NOTAS.XLSX", contentType: "" }), "xlsx");
   assert.equal(kindOf({ path: "files/x/download", contentType: XLSX }), "xlsx");
   assert.equal(kindOf({ path: "files/x/viejo.xls", contentType: "application/vnd.ms-excel" }), "other");
-  assert.equal(kindOf({ path: "files/x/hoja.ods", contentType: "application/vnd.oasis.opendocument.spreadsheet" }), "other");
+  assert.equal(kindOf({ path: "files/x/hoja.ods", contentType: "application/vnd.oasis.opendocument.spreadsheet" }), "ods");
 });
 
 test("xlsx: sheets in workbook order, shared/inline/rich strings, numbers, dates, gaps, empty rows and sheets", () => {

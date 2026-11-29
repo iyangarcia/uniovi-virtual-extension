@@ -157,8 +157,8 @@ export function buildEntries(snapshot: Snapshot | null, index: Record<string, St
  * the `maxFileMB` setting), or null when it can be stored. Spanish, shown after the file name.
  */
 export function uploadRefusal(f: { name: string; size: number; type?: string }, maxFileMB: number): string | null {
-  // The old binary Excel format and OpenDocument sheets have no text the AI can read; .xlsx does.
-  if (["xls", "ods"].includes(fileExt(f.name))) return "guárdalo como .xlsx y vuelve a subirlo";
+  // The old binary Excel format has no text the AI can read; .xlsx and LibreOffice's .ods do.
+  if (fileExt(f.name) === "xls") return "guárdalo como .xlsx y vuelve a subirlo";
   if (isReadableFile({ filename: f.name, mimetype: f.type || undefined }) !== true) return "este tipo de archivo no se puede leer";
   if (f.size > maxFileMB * 1024 * 1024) return `demasiado grande (máx. ${maxFileMB} MB)`;
   if (f.size === 0) return "está vacío";

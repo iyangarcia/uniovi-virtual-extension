@@ -272,12 +272,121 @@ export function xlsxText(bytes: Uint8Array): string {
   }
 }
 
+// ---------------------------------------------------------------- OpenDocument (LibreOffice)
+// .odt / .odp / .ods keep their text in content.xml. Read with split() and indexOf() only, so the
+// work stays linear on broken XML too; a damaged file gives what it can and never throws.
+
+/** content.xml of an OpenDocument file, or "" when there is none. */
+function odfContent(bytes: Uint8Array): string {
+  try {
+    const files = unzipSync(bytes, { filter: (f) => f.name === "content.xml" && f.originalSize <= MAX_ZIP_PART });
+    return files["content.xml"] ? strFromU8(files["content.xml"]) : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Text of a piece of ODF XML: tags dropped, <text:s/> as spaces, tabs and line breaks kept. */
+function odfInline(s: string): string {
+  let out = "";
+  let i = 0;
+  while (i < s.length) {
+    const lt = s.indexOf("<", i);
+    if (lt < 0) {
+      out += s.slice(i);
+      break;
+    }
+    out += s.slice(i, lt);
+    const gt = s.indexOf(">", lt);
+    if (gt < 0) break;
+    const tag = s.slice(lt + 1, gt);
+    if (/^text:s[\s/]/.test(tag)) out += " ".repeat(Math.min(Number(/text:c="(\d+)"/.exec(tag)?.[1] ?? 1), 100));
+    else if (/^text:tab[\s/]/.test(tag)) out += "\t";
+    else if (/^text:line-break[\s/]/.test(tag)) out += "\n";
+    i = gt + 1;
+  }
+  return decodeXml(out);
+}
+
+/** Non-empty paragraphs and headings (<text:p>, <text:h>), in order. */
+function odfParagraphs(xml: string): string[] {
+  return xml
+    .split(/<\/text:(?:p|h)>/)
+    .map((p) => odfInline(p).trim())
+    .filter(Boolean);
+}
+
+/** A piece cut right after an element's name (by split): drop the rest of its opening tag, the attributes. */
+const afterTag = (piece: string) => piece.slice(piece.indexOf(">") + 1);
+
+/** Everything after `<office:body`, so styles and fonts never count as text. */
+const odfBody = (xml: string) => {
+  const at = xml.indexOf("<office:body");
+  return at < 0 ? "" : xml.slice(at);
+};
+
+export function odtText(bytes: Uint8Array): string {
+  return odfParagraphs(odfBody(odfContent(bytes))).join("\n");
+}
+
+/** One "--- slide N ---" block per page; speaker notes after "[notes]", like pptx. */
+export function odpText(bytes: Uint8Array): string {
+  const pages = odfBody(odfContent(bytes)).split(/<draw:page(?=[\s>])/).slice(1).map(afterTag);
+  return pages
+    .map((page, i) => {
+      const at = page.indexOf("<presentation:notes");
+      const body = odfParagraphs(at < 0 ? page : page.slice(0, at)).join("\n");
+      const notes = at < 0 ? "" : odfParagraphs(page.slice(at)).join(" ");
+      return `--- slide ${i + 1} ---\n${body}${notes ? `\n[notes] ${notes}` : ""}`;
+    })
+    .join("\n\n");
+}
+
+/** Like xlsx: "--- sheet <name> ---" blocks, one line per non-empty row, cells joined with " | ". */
+export function odsText(bytes: Uint8Array): string {
+  const tables = odfBody(odfContent(bytes)).split(/<table:table(?=[\s>])/).slice(1);
+  const blocks: string[] = [];
+  let size = 0;
+  for (const [t, table] of tables.entries()) {
+    const name = oneLine(decodeXml(/^[^>]*?table:name="([^"]*)"/.exec(table)?.[1] ?? `Hoja ${t + 1}`));
+    const lines: string[] = [];
+    for (const row of table.split(/<\/table:table-row>/)) {
+      if (size > XLSX_MAX_CHARS) break;
+      const cells: string[] = [];
+      let col = 0; // column of the next cell; empty cells are only written when text follows them
+      for (const cell of row.split(/<table:(?:covered-)?table-cell(?=[\s/>])/).slice(1)) {
+        // A run of equal cells is written once; empty runs can be thousands of columns wide.
+        const repeat = Number(/^[^>]*?table:number-columns-repeated="(\d+)"/.exec(cell)?.[1] ?? 1) || 1;
+        if (col + repeat > 16_384) break; // past the last column (like Excel's XFD): a broken file
+        const text = oneLine(odfParagraphs(afterTag(cell)).join(" "));
+        if (text) {
+          while (cells.length < col) cells.push("");
+          for (let k = 0; k < Math.min(repeat, 100); k++) cells.push(text);
+        }
+        col += repeat;
+      }
+      if (!cells.length) continue;
+      const line = cells.join(" | ");
+      lines.push(line);
+      size += line.length + 1;
+    }
+    if (!lines.length) continue;
+    blocks.push(`--- sheet ${name} ---\n${lines.join("\n")}`);
+    if (size > XLSX_MAX_CHARS) break;
+  }
+  const text = blocks.join("\n\n");
+  return text.length > XLSX_MAX_CHARS ? `${text.slice(0, XLSX_MAX_CHARS)}\n[spreadsheet cut at ${XLSX_MAX_CHARS} characters]` : text;
+}
+
 /** Extracts text from raw bytes of the given kind (no caching). */
 export async function extractBytes(kind: Exclude<FileKind, "other">, bytes: Uint8Array): Promise<string> {
   return kind === "pdf" ? await pdfText(bytes)
     : kind === "pptx" ? pptxText(bytes)
     : kind === "docx" ? docxText(bytes)
     : kind === "xlsx" ? xlsxText(bytes)
+    : kind === "odt" ? odtText(bytes)
+    : kind === "odp" ? odpText(bytes)
+    : kind === "ods" ? odsText(bytes)
     : new TextDecoder().decode(bytes);
 }
 

@@ -49,6 +49,10 @@ const SHORT_TYPES: Record<string, string> = {
   "application/vnd.ms-powerpoint": "ppt",
   "application/msword": "doc",
   "application/vnd.ms-excel": "xls",
+  "application/vnd.openxmlformats-officedocument.presentationml.slideshow": "ppsx",
+  "application/vnd.oasis.opendocument.text": "odt",
+  "application/vnd.oasis.opendocument.presentation": "odp",
+  "application/vnd.oasis.opendocument.spreadsheet": "ods",
 };
 const shortType = (mime?: string) => (mime ? SHORT_TYPES[mime] ?? mime : undefined);
 

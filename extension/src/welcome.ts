@@ -1,93 +1,53 @@
-// Welcome (setup) page: opened on install and from the side panel («Conectar mi IA», «Conectar otra
-// IA»). Three live steps:
-// extension installed, campus synced once, AI connected (an AI has made a request). Everything is
-// built with textContent; the page re-renders when one of its chrome.storage keys changes.
-import { AGENT_KEYS, aiConnectionEnabled, type AgentState, type AgentStats } from "./agent/state.ts";
+// «Conecta tus IAs» (SPEC 4.1): the extension's only page of its own. Opened on install (it is the
+// welcome page) and from the side panel's connect button. It holds the privacy and «no oficial» notes,
+// «Abrir el Campus Virtual», one button per AI, the link with Copiar / Cambiar, and the phone note.
+// Everything is built with textContent.
+import { changeLink } from "./agent/identity.ts";
+import { AGENT_KEYS } from "./agent/state.ts";
 import { AI_SPECS, autoConnect, DEV_AUTOFILL_KEY } from "./autofill/index.ts";
 import type { AiId, FillResult } from "./autofill/types.ts";
-import type { SyncState } from "./messages.ts";
-import { idbStore } from "./store/idb.ts";
-import { copyText, flash, h, updateNotice } from "./ui/dom.ts";
+import { copyText, flash, h } from "./ui/dom.ts";
 import { currentLink } from "./ui/link.ts";
-import { openSidePanel } from "./ui/sidepanel.ts";
-import { lastSyncLabel, statusSentence } from "./ui/status.ts";
-import { pendingUpdate, UPDATE_KEYS } from "./ui/update.ts";
 
 const CAMPUS_URL = "https://www.campusvirtual.uniovi.es/";
-const VERSION = chrome.runtime.getManifest().version;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-let link = "";
-let devUrls: Partial<Record<AiId, string>> = {};
+/** SPEC 3.4 order: the best option first. */
+const ORDER: AiId[] = ["chatgpt", "claude", "gemini"];
 
-interface CardText {
-  plan: string;
-  planWarn?: boolean;
-  steps: string[];
-  /** Shown on the card after a fill; a function when it depends on how far the fill got. */
-  ok: string | ((result: FillResult) => string);
-}
-
-const CARDS: Record<AiId, CardText> = {
-  claude: {
-    plan: "Funciona con el plan gratuito (permite 1 conector personalizado).",
-    steps: [
-      "Pulsa «Conectar automáticamente» (o «Copiar enlace»).",
-      "En claude.ai: Plugins (o Personalizar → Conectores) → «Add» → «Add custom connector».",
-      "Nombre: Uniovi Virtual. URL: pega el enlace (Ctrl+V).",
-      "Pulsa «Continue» (o «Añadir» si Claude está en español).",
-    ],
-    ok: "✓ Listo: en la pestaña de Claude revisa los datos y pulsa tú «Continue» (o «Añadir»).",
-  },
-  chatgpt: {
-    plan: "Funciona también con el plan gratuito.",
-    steps: [
-      "Pulsa «Conectar automáticamente» (o «Copiar enlace»).",
-      "En chatgpt.com/plugins pulsa «Añadir» → «Añadir servidor MCP personalizado» (en inglés: «Add» → «Add custom MCP server»).",
-      "Nombre: Uniovi Virtual. URL del servidor: pega el enlace (Ctrl+V).",
-      "En «Autenticación» elige «Sin autenticación» (si no, no conecta).",
-      "Marca «Lo entiendo y quiero continuar» y pulsa «Crear como complemento».",
-    ],
-    ok: "✓ Listo: en la pestaña de ChatGPT revisa los datos (Autenticación: «Sin autenticación»), marca el aviso y pulsa tú «Crear como complemento».",
-  },
-  gemini: {
-    plan: "Avanzado: en España funciona desde el «Modo desarrollador» de Gemini, con más pasos y en inglés.",
-    planWarn: true,
-    steps: [
-      "Pulsa «Conectar automáticamente» (o «Copiar enlace»).",
-      "En gemini.google.com/devmode?hl=en: «Create new» → pega el enlace en «MCP server URL» (Ctrl+V) → «Next».",
-      "Marca tú el aviso y pulsa «Connect».",
-      "Nombre: Uniovi Virtual → «Connect». Al preguntar, responde «Permitir siempre».",
-    ],
-    ok: (r) =>
-      r.advanced
-        ? "✓ Enlace pegado: en la pestaña de Gemini marca tú el aviso y pulsa «Connect». Después escribo yo el nombre; revísalo y pulsa «Connect» otra vez."
-        : r.name
-          ? "✓ Listo: en la pestaña de Gemini revisa los datos y pulsa tú el botón para añadirla."
-          : "✓ Enlace pegado: en la pestaña de Gemini pulsa «Next», marca el aviso y pulsa «Connect». Después escribo yo el nombre.",
-  },
+/** What the AI's box says after its button filled the form; a function when it depends on how far the fill got. */
+const DONE: Record<AiId, string | ((result: FillResult) => string)> = {
+  chatgpt: "✓ Listo: en la pestaña de ChatGPT revisa los datos (Autenticación: «Sin autenticación»), marca el aviso y pulsa tú «Crear como complemento».",
+  claude: "✓ Listo: en la pestaña de Claude revisa los datos y pulsa tú «Continue» (o «Añadir»).",
+  gemini: (r) =>
+    r.advanced
+      ? "✓ Enlace pegado: en la pestaña de Gemini marca tú el aviso y pulsa «Connect». Después escribo yo el nombre; revísalo y pulsa «Connect» otra vez."
+      : r.name
+        ? "✓ Listo: en la pestaña de Gemini revisa los datos y pulsa tú el botón para añadirla."
+        : "✓ Enlace pegado: en la pestaña de Gemini pulsa «Next», marca el aviso y pulsa «Connect». Después escribo yo el nombre.",
 };
 
 const FAIL = "No pude rellenarlo solo: el enlace está copiado, pégalo en el campo URL (Ctrl+V)";
 
-function card(id: AiId): HTMLElement {
+/** The link as last read; kept here so a click can copy it at once. */
+let link = "";
+/** Dev/test only: local look-alike pages that replace an AI's real start page (see autofill/index.ts). */
+let devUrls: Partial<Record<AiId, string>> = {};
+
+/** One AI: its button and, after a click, the box that says what happened. */
+function aiButton(id: AiId): HTMLElement {
   const spec = AI_SPECS[id];
-  const text = CARDS[id];
-  const result = h("div", { class: "result", hidden: "" });
-  const auto = h("button", { class: "big", "data-ai": id }, "Conectar automáticamente");
-  const copy = h("button", { class: "plain" }, "Copiar enlace");
+  const done = DONE[id];
+  const result = h("div", { class: "result", role: "status", hidden: "" });
+  const button = h("button", { class: "big", type: "button", "data-ai": id }, `Conectar ${spec.label}`);
 
-  copy.addEventListener("click", async () => {
-    flash(copy, (await copyText(link)) ? "¡Copiado!" : "No se pudo copiar");
-  });
-
-  auto.addEventListener("click", () => {
-    // Both calls start inside the click: the clipboard needs focus (the AI tab takes it next) and
-    // permissions.request needs the user gesture.
+  button.addEventListener("click", () => {
+    // Both start inside the click: the clipboard needs this page focused (the AI tab takes it next)
+    // and permissions.request needs the click itself.
     const copied = copyText(link);
     const dev = devUrls[id];
     const permission = dev ? Promise.resolve(true) : chrome.permissions.request({ origins: [spec.origin] });
-    auto.disabled = true;
+    button.disabled = true;
     result.hidden = true;
     delete result.dataset.outcome;
     void (async () => {
@@ -95,80 +55,58 @@ function card(id: AiId): HTMLElement {
       const outcome = await autoConnect(spec, link, permission, dev ?? spec.startUrl);
       result.hidden = false;
       result.className = `result ${outcome.ok ? "ok" : "warn"}`;
-      result.textContent = !outcome.ok ? FAIL : typeof text.ok === "string" ? text.ok : text.ok(outcome.result);
+      result.textContent = !outcome.ok ? FAIL : typeof done === "string" ? done : done(outcome.result);
       result.dataset.outcome = outcome.ok ? "ok" : outcome.reason;
-      auto.disabled = false;
+      button.disabled = false;
     })();
   });
 
-  return h(
-    "div",
-    { class: "card", id: `card-${id}` },
-    h("h3", {}, spec.label),
-    h("p", { class: `plan${text.planWarn ? " warn" : ""}` }, text.plan),
-    result,
-    h("div", { class: "actions" }, auto, copy),
-    h("ol", {}, ...text.steps.map((s) => h("li", {}, s))),
-  );
+  return h("div", { id: `card-${id}` }, button, result);
 }
 
-function setStep(el: HTMLElement, done: boolean, n: string) {
-  el.classList.toggle("done", done);
-  el.querySelector(".mark")!.textContent = done ? "✓" : n;
-}
-
-// Only these keys change what the page shows. The snapshot itself is not one: it is large, and
-// syncState.lastSync already says whether a sync happened.
-const KEYS = [AGENT_KEYS.enabled, AGENT_KEYS.state, AGENT_KEYS.stats, AGENT_KEYS.identity, AGENT_KEYS.devRelayUrl, "syncState", UPDATE_KEYS.update, DEV_AUTOFILL_KEY] as const;
-
-async function render() {
-  const got = await chrome.storage.local.get([...KEYS]);
-  const sync = got.syncState as SyncState | undefined;
-  const synced = !!sync?.lastSync;
-  const agent = got[AGENT_KEYS.state] as AgentState | undefined;
-  const stats = got[AGENT_KEYS.stats] as AgentStats | undefined;
-  devUrls = (got[DEV_AUTOFILL_KEY] as typeof devUrls | undefined) ?? {};
-
-  // Step 2
-  setStep($("step2"), synced, "2");
-  if (synced) {
-    let files = "";
-    try {
-      const n = (await idbStore.usage()).files;
-      if (n) files = ` · ${n} ${n === 1 ? "archivo guardado" : "archivos guardados"}`;
-    } catch {
-      // usage is a nicety
-    }
-    $("step2text").textContent = `✓ Ya tienes tus asignaturas. ${lastSyncLabel(sync?.lastSync)}${files}.`;
-    $("openCampus").textContent = "Volver al Campus Virtual";
-  }
-
-  // Step 3: done once an AI has actually asked for something.
-  const connected = (stats?.requests ?? 0) > 0;
-  setStep($("step3"), connected, "3");
-  $("fromNow").hidden = !connected;
-  const view = statusSentence({ enabled: aiConnectionEnabled(got[AGENT_KEYS.enabled]), ...(agent ? { agent } : {}), synced });
-  const status = $("aiStatus");
-  status.className = `status ${view.tone}`;
-  status.textContent = view.text;
-  $("aiHint").textContent = view.hint ?? "";
-
-  const update = pendingUpdate(got[UPDATE_KEYS.update], VERSION);
-  $("update").replaceChildren(...(update ? [updateNotice(update)] : []));
-
+async function showLink(): Promise<void> {
   link = await currentLink();
-  $("maint").hidden = !link.includes("example.workers.dev");
+  $<HTMLInputElement>("linkBox").value = link;
+}
+
+async function loadDevUrls(): Promise<void> {
+  const got = await chrome.storage.local.get(DEV_AUTOFILL_KEY);
+  devUrls = (got[DEV_AUTOFILL_KEY] as typeof devUrls | undefined) ?? {};
 }
 
 $("openCampus").addEventListener("click", () => void chrome.tabs.create({ url: CAMPUS_URL }));
-$("openPanel").addEventListener("click", (e) => {
-  e.preventDefault();
-  openSidePanel();
-});
-$("openPanelNow").addEventListener("click", openSidePanel);
-$("cards").replaceChildren(...(Object.keys(AI_SPECS) as AiId[]).map(card));
+$("cards").replaceChildren(...ORDER.map(aiButton));
 
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && KEYS.some((k) => k in changes)) void render();
+$("copyLink").addEventListener("click", async () => {
+  flash($("copyLink"), (await copyText(link)) ? "¡Copiado!" : "No se pudo copiar");
 });
-void render();
+// Same two steps as «Ajustes» in the side panel: ask first, then change and copy the new link.
+$("rotate").addEventListener("click", () => ($("confirmRotate").hidden = false));
+$("rotateNo").addEventListener("click", () => ($("confirmRotate").hidden = true));
+$("rotateYes").addEventListener("click", async () => {
+  // Off while it works: a double click would change the link twice and could copy the losing one.
+  const yes = $<HTMLButtonElement>("rotateYes");
+  yes.disabled = true;
+  try {
+    const url = await changeLink();
+    link = url;
+    $<HTMLInputElement>("linkBox").value = url;
+    $("confirmRotate").hidden = true;
+    const copied = await copyText(url);
+    flash($("rotate"), copied ? "Enlace cambiado y copiado ✓" : "Enlace cambiado ✓", 2500);
+  } catch {
+    $("confirmRotate").hidden = true;
+    flash($("rotate"), "No se pudo cambiar el enlace", 2500);
+  } finally {
+    yes.disabled = false;
+  }
+});
+
+// The link changed somewhere else (the side panel's «Cambiar enlace»), or a test set its local pages.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (AGENT_KEYS.identity in changes || AGENT_KEYS.devRelayUrl in changes) void showLink();
+  if (DEV_AUTOFILL_KEY in changes) void loadDevUrls();
+});
+void showLink();
+void loadDevUrls();

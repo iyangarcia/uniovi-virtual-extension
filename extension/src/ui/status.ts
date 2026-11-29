@@ -53,18 +53,22 @@ export function tooBigText(names: string[], limitMB: number): string {
   return `${names.length} archivos son más grandes que el tamaño máximo (${limitMB} MB) y solo se guarda su enlace: ${list}. Para guardarlos, sube el tamaño máximo en Ajustes.`;
 }
 
+// SPEC 4.2: yellow = updating, red = something is wrong and the student has to act.
 const RED = "#c62828";
-const BLUE = "#1565c0";
+const YELLOW = "#f2c35b";
+const WHITE = "#ffffff";
+const DARK = "#1d2125";
 
 /**
- * The extension icon's badge: "…" while syncing; a red dot when the student has to look (the sync
- * failed, or a file was too large and the panel hasn't been opened since); nothing otherwise.
+ * The extension icon's badge: a yellow "…" while syncing; a red dot when the student has to look
+ * (the sync failed, or a file was too large and the panel hasn't been opened since); nothing otherwise.
  * Chrome has no dot badge: a single space draws a small round badge in the background colour.
+ * `textColor`: dark on yellow, which white text can't be read on.
  */
-export function badge(s: { running?: boolean; error?: boolean } | undefined, tooBig: { names: string[]; seen: boolean } | undefined): { text: string; color: string } {
-  if (s?.running) return { text: "…", color: BLUE };
+export function badge(s: { running?: boolean; error?: boolean } | undefined, tooBig: { names: string[]; seen: boolean } | undefined): { text: string; color: string; textColor: string } {
+  if (s?.running) return { text: "…", color: YELLOW, textColor: DARK };
   const red = !!s?.error || (!!tooBig?.names.length && !tooBig.seen);
-  return red ? { text: " ", color: RED } : { text: "", color: BLUE };
+  return { text: red ? " " : "", color: RED, textColor: WHITE };
 }
 
 /** "hace 5 minutos" style label for the last sync. */

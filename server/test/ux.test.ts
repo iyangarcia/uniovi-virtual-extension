@@ -29,14 +29,15 @@ test("too large notice: one file, two, many (at most two names)", () => {
 });
 
 test("icon badge: dots for problems, … while syncing", () => {
-  const dot = { text: " ", color: "#c62828" };
-  const none = { text: "", color: "#1565c0" };
+  const dot = { text: " ", color: "#c62828", textColor: "#ffffff" };
+  const none = { text: "", color: "#c62828", textColor: "#ffffff" };
   assert.deepEqual(badge(undefined, undefined), none);
   assert.deepEqual(badge({ running: false, error: true }, undefined), dot, "sync failed");
   assert.deepEqual(badge({ running: false }, { names: ["a.pdf"], seen: false }), dot, "too large, not seen");
   assert.deepEqual(badge({ running: false }, { names: ["a.pdf"], seen: true }), none, "seen in the panel");
   assert.deepEqual(badge({ running: false, error: true }, { names: ["a.pdf"], seen: true }), dot, "the sync error keeps its dot");
-  assert.equal(badge({ running: true }, { names: ["a.pdf"], seen: false }).text, "…");
+  // SPEC 4.2: yellow while updating, with dark dots (white can't be read on yellow).
+  assert.deepEqual(badge({ running: true }, { names: ["a.pdf"], seen: false }), { text: "…", color: "#f2c35b", textColor: "#1d2125" });
 });
 
 test("status sentence: connected with and without data, connecting, off, errors", () => {

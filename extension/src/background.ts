@@ -29,6 +29,7 @@ async function refreshBadge() {
   const b = badge(got.syncState as SyncState | undefined, got[TOO_BIG_KEY] as TooBigNotice | undefined);
   await chrome.action.setBadgeText({ text: b.text });
   await chrome.action.setBadgeBackgroundColor({ color: b.color });
+  await chrome.action.setBadgeTextColor({ color: b.textColor });
 }
 
 // ---------------------------------------------------------------- too-large notice (SPEC 4.4)

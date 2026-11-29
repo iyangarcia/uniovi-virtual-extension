@@ -88,6 +88,14 @@ test("«Ajustes» shows only the SPEC 4.3 options and the «no oficial» notice"
   assert.match(settings, /Herramienta no oficial, sin relación con la Universidad de Oviedo/);
 });
 
+test("panel style (SPEC 4.2): grey type labels, no large shadows, blue only on what can be clicked", () => {
+  const html = readFileSync(new URL("../../extension/src/home.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /\.type\.\w+\s*\{/, "one colour per file type");
+  assert.match(html, /\.type \{[^}]*color: var\(--muted\)/);
+  assert.match(html, /\.hit \.where \{[^}]*color: var\(--text\)/);
+  for (const m of html.matchAll(/box-shadow:\s*[^;]*?(\d+)px\s+rgba/g)) assert.ok(Number(m[1]) <= 8, `shadow blur ${m[1]}px`);
+});
+
 test("no technical words in what the student reads", () => {
   const states = ["off", "connecting", "connected", "rejected", "offline"] as const;
   for (const enabled of [true, false])

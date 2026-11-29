@@ -91,22 +91,9 @@
       h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); margin: 0; padding: 8px 12px 2px; border-top: 1px solid var(--line); }
       #list ul { list-style: none; margin: 0; padding: 0 0 4px; }
       li.file { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; }
-      li.file:hover { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
-      .type { flex: none; width: 50px; text-align: center; font-size: 11px; font-weight: 600; padding: 2px 0; border-radius: 6px; background: var(--accent-soft); color: var(--accent); overflow: hidden; text-overflow: ellipsis; }
-      .type.pdf { background: #fbe7e6; color: #b3261e; }
-      .type.word { background: #e4ecfa; color: #1d4fa0; }
-      .type.powerpoint { background: #fcebe2; color: #b3471b; }
-      .type.excel { background: #e3f3e8; color: #1c6b3a; }
-      .type.image { background: #f1e7f8; color: #6f3a99; }
-      .type.text { background: #ececec; color: #444; }
-      @media (prefers-color-scheme: dark) {
-        .type.pdf { background: #44201e; color: #f3a59f; }
-        .type.word { background: #1e2c47; color: #9dbcf2; }
-        .type.powerpoint { background: #45281a; color: #f2b08e; }
-        .type.excel { background: #1b3a26; color: #8fd5a6; }
-        .type.image { background: #36263f; color: #d3b0ee; }
-        .type.text { background: #33363b; color: #cfd2d7; }
-      }
+      li.file:hover { background: var(--soft); }
+      /* SPEC 4.2: one accent colour, only on what can be clicked; the label's text already says the type. */
+      .type { flex: none; width: 50px; text-align: center; font-size: 11px; font-weight: 600; padding: 2px 0; border-radius: 6px; background: var(--soft); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
       .info { flex: 1; min-width: 0; }
       .title { display: block; max-width: 100%; text-align: left; border: 0; padding: 0; background: none; color: var(--text); font-weight: 500; overflow-wrap: anywhere; text-decoration: none; }
       button.title:hover, a.title:hover { color: var(--accent); text-decoration: underline; }
@@ -118,7 +105,7 @@
       .menu { position: relative; flex: none; }
       .menu .more { width: 30px; height: 28px; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 18px; line-height: 1; color: var(--muted); }
       .menu .more:hover, .menu .more[aria-expanded="true"] { border-color: var(--line); background: var(--card); color: var(--text); }
-      .menu-items { position: absolute; right: 0; top: calc(100% + 2px); z-index: 5; min-width: 170px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); padding: 4px; display: flex; flex-direction: column; }
+      .menu-items { position: absolute; right: 0; top: calc(100% + 2px); z-index: 5; min-width: 170px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.12); padding: 4px; display: flex; flex-direction: column; }
       .menu-items[hidden] { display: none; }
       .menu-items button { text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; white-space: nowrap; }
       .menu-items button:hover { background: var(--soft); }
@@ -128,7 +115,7 @@
 
       #results .hit { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-top: 1px solid var(--line); }
       #results .hit .info { flex: 1; }
-      .hit .where { font-weight: 600; color: var(--accent); }
+      .hit .where { font-weight: 600; color: var(--text); }
       .hit .snippet { color: var(--muted); font-size: 13px; margin: 2px 0 4px; overflow-wrap: anywhere; }
       .results-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; }
       .results-head h2 { font-size: 15px; }

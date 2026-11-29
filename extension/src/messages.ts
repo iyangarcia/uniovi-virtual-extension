@@ -59,6 +59,8 @@ export interface SyncState {
   text: string;
   error?: boolean;
   lastSync?: number;
+  /** The campus tab doing the sync: if it closes or reloads while running, the sync was cut short. */
+  tabId?: number;
 }
 
 export async function send<T>(msg: Message): Promise<T> {

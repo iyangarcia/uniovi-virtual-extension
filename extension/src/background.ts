@@ -15,9 +15,26 @@ async function setState(patch: Partial<SyncState>) {
   const { syncState } = await chrome.storage.local.get("syncState");
   const next = { ...(syncState as SyncState | undefined), ...patch } as SyncState;
   await chrome.storage.local.set({ syncState: next });
-  await chrome.action.setBadgeText({ text: next.running ? "…" : next.error ? "!" : "" });
+  // Error: a blank red badge, i.e. a red dot on the icon (SPEC 4.4).
+  await chrome.action.setBadgeText({ text: next.running ? "…" : next.error ? " " : "" });
   await chrome.action.setBadgeBackgroundColor({ color: next.error ? "#c62828" : "#1565c0" });
 }
+
+const CUT_SHORT_TEXT = "La sincronización no se terminó porque se cerró el campus. Se completará la próxima vez que lo abras.";
+
+/**
+ * The sync runs inside the campus tab: when that tab closes or reloads (or Chrome closes) its end
+ * message never arrives and `running` would stay true forever, blocking every later sync.
+ * Without `tabId`, any running sync counts as cut short (browser start).
+ */
+async function markCutShort(tabId?: number) {
+  const { syncState } = await chrome.storage.local.get("syncState");
+  const state = syncState as SyncState | undefined;
+  if (!state?.running || (tabId !== undefined && state.tabId !== tabId)) return;
+  await setState({ running: false, error: true, text: CUT_SHORT_TEXT });
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => void markCutShort(tabId));
 
 // Dev bridge (bridge.ts): off unless chrome.storage.local.devBridge === true.
 const bridgeDeps: BridgeDeps = {
@@ -192,7 +209,7 @@ async function triggerSync(tabId?: number): Promise<void> {
   if (!tab?.id) throw new Error("Abre Uniovi Virtual (con sesión iniciada) en una pestaña y vuelve a sincronizar.");
   const reply = await sendRunSync(tab.id);
   if (!reply?.ok) throw new Error(reply && !reply.ok ? reply.error : "La pestaña no responde; recárgala.");
-  await setState({ running: true, text: "Empezando…", error: false });
+  await setState({ running: true, text: "Empezando…", error: false, tabId: tab.id });
 }
 
 /** Sent by one of the extension's own pages (not a content script in a campus tab). */
@@ -247,10 +264,14 @@ async function handle(msg: Message, sender: chrome.runtime.MessageSender): Promi
         text: msg.text,
         error: msg.error ?? false,
         ...(!msg.running && !msg.error ? { lastSync: Date.now() } : {}),
+        // Also covers syncs started from the campus panel's button, which skip triggerSync.
+        ...(sender.tab?.id !== undefined ? { tabId: sender.tab.id } : {}),
       });
       return null;
 
     case "page-ready": {
+      // A new page in the tab that was syncing: that sync died with the old page.
+      if (sender.tab?.id !== undefined) await markCutShort(sender.tab.id);
       const settings = await getSettings();
       const { syncState } = await chrome.storage.local.get("syncState");
       const state = syncState as SyncState | undefined;
@@ -316,6 +337,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === "install") void chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
 });
 chrome.runtime.onStartup.addListener(() => {
+  void markCutShort(); // Chrome was closed in the middle of a sync
   void ensureAlarms();
   void startAgent();
 });

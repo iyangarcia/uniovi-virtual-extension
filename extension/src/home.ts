@@ -1,7 +1,7 @@
 // The Uniovi Virtual side panel (the extension icon opens it: manifest `side_panel`), top to bottom:
 // - «Actualizar ahora» (grey) / «Actualizando…» (yellow) with one short line under it: progress,
 //   «Al día», or what went wrong; then the «archivo demasiado grande» line;
-// - a «Conecta tu IA» card until an AI has made its first request, then the status line + Copiar enlace;
+// - a «Conecta tus IAs» card until an AI has made its first request, then the status line + Copiar enlace;
 // - "Mis apuntes": the student's synced course files, read straight from the extension's IndexedDB.
 //   Courses → sections → files, filter, sort, search inside the text. The title opens the file in the
 //   viewer tab; the rest (Ventana nueva, Descargar, Borrar) is in each row's «⋯» menu;
@@ -497,7 +497,7 @@ async function load(): Promise<void> {
   renderList();
 }
 
-// ------------------------------------------------------------------ top: «Conecta tu IA» / status, and «Ajustes»
+// ------------------------------------------------------------------ top: «Conecta tus IAs» / status, and «Ajustes»
 
 // Not "snapshot": it is large, and syncState.lastSync already says whether a sync happened.
 const STATUS_KEYS = [AGENT_KEYS.enabled, AGENT_KEYS.state, AGENT_KEYS.stats, "syncState", TOO_BIG_KEY, UPDATE_KEYS.update] as const;

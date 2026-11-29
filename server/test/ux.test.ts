@@ -122,6 +122,14 @@ test("the note in the AI's tab closes with a «Cerrar» button, not a bare «×�
   assert.doesNotMatch(engine, /"×"/);
 });
 
+test("the panel's connect card and button are called «Conecta tus IAs», like the page (SPEC 4.1, 4.3)", () => {
+  const html = readFileSync(new URL("../../extension/src/home.html", import.meta.url), "utf8");
+  assert.match(html, /<h2>Conecta tus IAs<\/h2>/);
+  assert.match(html, /id="connectAi"[^>]*>Conecta tus IAs</);
+  assert.match(html, /id="openConnect"[^>]*>Conecta tus IAs</);
+  assert.doesNotMatch(html, /Conecta tu IA\b|Conectar mi IA/);
+});
+
 test("no technical words in what the student reads", () => {
   const states = ["off", "connecting", "connected", "rejected", "offline"] as const;
   for (const enabled of [true, false])

@@ -130,6 +130,12 @@ test("the panel's connect card and button are called «Conecta tus IAs», like t
   assert.doesNotMatch(html, /Conecta tu IA\b|Conectar mi IA/);
 });
 
+test("«⋯» menu items say verb + what they do (SPEC 4.2)", () => {
+  const home = readFileSync(new URL("../../extension/src/home.ts", import.meta.url), "utf8");
+  assert.match(home, /menuItem\("Abrir en ventana nueva",/);
+  assert.doesNotMatch(home, /menuItem\("Ventana nueva"/);
+});
+
 test("no technical words in what the student reads", () => {
   const states = ["off", "connecting", "connected", "rejected", "offline"] as const;
   for (const enabled of [true, false])

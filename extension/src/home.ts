@@ -4,7 +4,7 @@
 // - a «Conecta tus IAs» card until an AI has made its first request, then the status line + Copiar enlace;
 // - "Mis apuntes": the student's synced course files, read straight from the extension's IndexedDB.
 //   Courses → sections → files, filter, sort, search inside the text. The title opens the file in the
-//   viewer tab; the rest (Ventana nueva, Descargar, Borrar) is in each row's «⋯» menu;
+//   viewer tab; the rest (Abrir en ventana nueva, Descargar, Borrar) is in each row's «⋯» menu;
 // - «Ajustes» (SPEC 4.3): «Conecta tus IAs», Tamaño máximo de archivo, anuncios, notas, «no oficial».
 // «Añadir archivo» (button or drag and drop) stores the student's own files under «Mis archivos»
 // (key `upload:<uuid>`, never in the snapshot); only those have «Borrar».
@@ -179,7 +179,7 @@ function menuItem(text: string, onClick: () => void, title?: string): HTMLButton
 function rowMenu(e: FileEntry, hit?: MaterialHit): HTMLElement | null {
   const items: HTMLElement[] = [];
   if (e.stored) {
-    if (openMode(e.type) === "open") items.push(menuItem("Ventana nueva", () => void openEntry(e, "window", hit), "Abrir en ventana nueva, para ponerla al lado de otra"));
+    if (openMode(e.type) === "open") items.push(menuItem("Abrir en ventana nueva", () => void openEntry(e, "window", hit), "Para ponerla al lado de otra ventana"));
     items.push(menuItem("Descargar", () => void downloadEntry(e), "Guardar una copia en tu carpeta de descargas"));
   }
   // Only her own files: a campus file would come back with the next sync.

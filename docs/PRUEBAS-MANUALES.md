@@ -107,7 +107,7 @@ With a real install that has synced and has a connected AI:
 - [ ] Courses → sections → files match the campus.
 - [ ] Sort by name, date and course; the filter box narrows the list; text search finds a phrase inside a PDF.
 - [ ] "Nuevo" marks appear for files since the last visit and clear after it.
-- [ ] Clicking a PDF's title opens it in the viewer tab. Open two PDFs (e.g. exercises and solutions) with **⋯ → Ventana nueva** and snap them side by side (Win + ←/→). Both render in Chrome's viewer.
+- [ ] Clicking a PDF's title opens it in the viewer tab. Open two PDFs (e.g. exercises and solutions) with **⋯ → Abrir en ventana nueva** and snap them side by side (Win + ←/→). Both render in Chrome's viewer.
 - [ ] Clicking a .docx / .pptx title downloads one copy (also **⋯ → Descargar**). A zip's title links to the campus.
 - [ ] **Añadir archivo**: download the exam-calendar .xlsx from uniovi.es and add it (button and drag and drop): it shows under «Mis archivos»; a .zip, a .xls and a .ods are refused with a message; the AI answers «¿cuándo es el examen de…?» from it; **⋯ → Borrar** (click twice) removes it, and a sync doesn't bring it back. (Automated: `cd scripts/shots && node verify-uploads.mjs`.)
 

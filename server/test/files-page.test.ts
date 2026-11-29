@@ -128,10 +128,10 @@ test("entries: stored files plus skipped ones, in campus order, unknown last", (
   assert.equal(zip.stored, false);
   assert.equal(zip.type, "other");
   assert.equal(entries.find((e) => e.key === "1:/tema1.pdf")!.stored, true);
-  // A readable resource neither stored nor skipped (still downloading) isn't listed; the zip is,
-  // because its name already says it stays on the campus.
+  // A readable resource neither stored nor skipped (still downloading) isn't listed; the zip and the
+  // image are, because their names already say they stay on the campus (SPEC 3.2).
   const partial = buildEntries(snapshot, {}, {});
-  assert.deepEqual(keys(partial), ["4"]);
+  assert.deepEqual(keys(partial), ["4", "6"]);
   // Folder files show their file name; resources their activity name.
   assert.equal(displayTitle(resources[5]!), "zz-diagrama.png");
   assert.equal(displayTitle(resources[0]!), "Apuntes tema 1");

@@ -18,12 +18,13 @@ test("readable types are downloaded", () => {
   for (const f of ["a.pdf", "a.doc", "a.docx", "a.ppt", "a.pptx", "a.xls", "a.xlsx", "a.odt", "a.ods", "a.odp", "a.txt", "a.md", "a.csv", "a.json", "a.xml", "a.html"])
     assert.equal(isReadableFile({ filename: f }), true, f);
   for (const f of ["main.c", "x.h", "x.cpp", "Main.java", "s.py", "app.js", "app.ts", "q.sql"]) assert.equal(isReadableFile({ filename: f }), true, f);
-  for (const f of ["a.png", "a.jpg", "a.JPEG", "a.gif", "a.webp", "a.svg"]) assert.equal(isReadableFile({ filename: f }), true, f);
 });
 
-test("archives, binaries and media are not", () => {
+test("archives, binaries, media and images are not", () => {
   for (const f of ["a.zip", "a.gz", "a.tar", "a.rar", "a.7z", "setup.exe", "x.msi", "disk.iso", "lib.jar", "clase.mp4", "audio.mp3", "v.mkv", "w.wav"])
     assert.equal(isReadableFile({ filename: f }), false, f);
+  // SPEC 3.2: images are not stored, they stay campus links.
+  for (const f of ["a.png", "a.jpg", "a.JPEG", "a.gif", "a.webp", "a.svg", "a.bmp"]) assert.equal(isReadableFile({ filename: f }), false, f);
 });
 
 test("extension wins over mimetype; mimetype decides when there is no extension", () => {
@@ -33,7 +34,7 @@ test("extension wins over mimetype; mimetype decides when there is no extension"
   assert.equal(isReadableFile({ filename: "sin-extension", mimetype: "application/pdf" }), true);
   assert.equal(isReadableFile({ filename: "sin-extension", mimetype: "application/zip" }), false);
   assert.equal(isReadableFile({ mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), true);
-  assert.equal(isReadableFile({ mimetype: "image/png" }), true);
+  assert.equal(isReadableFile({ mimetype: "image/png" }), false);
   assert.equal(isReadableFile({ mimetype: "video/mp4" }), false);
   assert.equal(isReadableFile({ mimetype: "application/octet-stream" }), false);
   assert.equal(isReadableFile({ filename: "datos.bin" }), false);

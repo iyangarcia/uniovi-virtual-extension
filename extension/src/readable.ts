@@ -1,6 +1,6 @@
 // Which campus files the extension downloads into its own storage (pure; server/test imports it).
-// Only what the AI or the "Mis apuntes" viewer can use is stored: PDF, Office/OpenDocument, text and
-// code, and images. Archives, executables, disk images and media stay campus links in
+// Only what the AI can read is stored: PDF, Office/OpenDocument, text and code. Images, archives,
+// executables, disk images and media stay campus links in
 // snapshot.resources (they cost space and nobody can read them inside the extension).
 
 const READABLE_EXT = new Set([
@@ -11,8 +11,6 @@ const READABLE_EXT = new Set([
   // code
   "c", "h", "cc", "cpp", "hpp", "cs", "java", "kt", "py", "ipynb", "js", "mjs", "ts", "sql", "r", "m",
   "sh", "bat", "ps1", "php", "rb", "go", "rs", "swift", "css", "scss", "asm", "s", "pl", "hs", "scala",
-  // images
-  "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
 ]);
 
 const SKIPPED_EXT = new Set([
@@ -22,12 +20,13 @@ const SKIPPED_EXT = new Set([
   "exe", "msi", "dll", "bin", "iso", "img", "dmg", "apk", "jar", "war", "deb", "rpm", "class", "o",
   // video / audio
   "mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "flv", "mpg", "mpeg", "mp3", "wav", "ogg", "m4a", "aac", "flac", "wma",
+  // images (SPEC 3.2: not stored)
+  "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
 ]);
 
 const READABLE_MIME = [
   /^application\/pdf\b/,
   /^text\//,
-  /^image\/(png|jpe?g|gif|webp|svg\+xml|bmp)\b/,
   /^application\/(json|xml|rtf)\b/,
   /^application\/msword\b/,
   /^application\/vnd\.ms-(powerpoint|excel)\b/,

@@ -44,9 +44,9 @@ If the `test` line fails, local `gh-pages` and `origin/gh-pages` differ: find ou
 On a Windows PC that has never had the extension, on **campus Wi-Fi** (eduroam / Uniovi). Ideally a non-technical friend does it while you **watch without helping**; write down every place they hesitate.
 
 - [ ] Starting from the Pages URL only, they download, extract to Documentos, enable Modo Desarrollador, Cargar descomprimida, pick the folder. Note the time taken and any step where they got stuck (the native folder picker and nested `uniovi-virtual\uniovi-virtual` are the likely spots).
-- [ ] The welcome page opens by itself. Its first check is ✓.
-- [ ] They log in to the campus; the "Entra en el Campus Virtual" step turns ✓ after the first sync. Note the time.
-- [ ] They connect an AI using only the welcome page.
+- [ ] The «Conecta tus IAs» page opens by itself: privacy note, «no oficial» note, «Abrir el Campus Virtual», one button per AI, the link with Copiar / Cambiar, and the phone note. Nothing else.
+- [ ] They log in to the campus (from «Abrir el Campus Virtual»); the first sync finishes. Note the time.
+- [ ] They connect an AI using only the «Conecta tus IAs» page.
 - [ ] They ask "¿qué exámenes tengo esta semana?" and get a correct answer.
 - [ ] No "Errores" button on the extension card in `chrome://extensions` after the first sync (a red Errores button scares students).
 
@@ -99,11 +99,16 @@ With a real install that has synced and has a connected AI:
 ## 6. The side panel (home.html) and Mis apuntes
 
 - [ ] Clicking the extension icon opens the side panel; the badge still shows «…» while syncing and «!» on an error.
-- [ ] Fresh profile: the panel shows the «Conecta tu IA» card; «Conectar mi IA» opens the welcome page. After the AI's first request the card becomes the status line with Copiar enlace, and the welcome page's step 3 shows «Desde ahora, pulsa el icono…».
+- [ ] Fresh profile: the panel shows the «Conecta tu IA» card; «Conectar mi IA» opens the «Conecta tus IAs» page. After the AI's first request the card becomes the status line with Copiar enlace.
 - [ ] The panel stays open when switching tabs.
+<<<<<<< HEAD
 - [ ] On the campus `/my/`, «Abrir Uniovi Virtual» opens the side panel (or, if Chrome refuses, home.html as a tab). The welcome page's «Abrir el panel de Uniovi Virtual» does the same.
 - [ ] Top of the panel: «Actualizar ahora» is grey with «✓ Al día · …» (green) under it; clicking it turns it yellow «Actualizando…» with a short line («Foros 3 de 12: Avisos», «Guardando archivos 4 de 30: …»); closing the campus mid-sync leaves the red «no se terminó» line; with no campus tab open, the click shows why in red. Light, dark and narrow panel: nothing cut except long names ending in «…».
 - [ ] «Ajustes»: Conectar con mi IA, every sync setting, «Dejar que mi IA vea mis notas», Tu enlace + Copiar enlace, Cambiar enlace (two-step), Conectar otra IA, Espacio usado, version line.
+=======
+- [ ] On the campus `/my/`, «Abrir Uniovi Virtual» opens the side panel (or, if Chrome refuses, home.html as a tab).
+- [ ] «Ajustes»: Conectar con mi IA, Sincronizar ahora, every sync setting, «Dejar que mi IA vea mis notas», Tu enlace + Copiar enlace, Cambiar enlace (two-step), Conectar otra IA, Espacio usado, version line.
+>>>>>>> worktree-pantalla-conecta
 - [ ] Courses → sections → files match the campus.
 - [ ] Sort by name, date and course; the filter box narrows the list; text search finds a phrase inside a PDF.
 - [ ] "Nuevo" marks appear for files since the last visit and clear after it.

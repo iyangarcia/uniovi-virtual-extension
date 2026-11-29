@@ -370,10 +370,6 @@ async function handle(msg: Message, sender: chrome.runtime.MessageSender): Promi
       return null;
     }
 
-    case "open-panel":
-      await openPanel(sender.tab?.windowId);
-      return null;
-
     case "run-sync":
       return null; // handled by content script
   }
@@ -403,21 +399,6 @@ async function ensureAlarms() {
 // The extension icon opens the side panel (home.html, manifest side_panel); there is no popup.
 // Set on every worker start: cheap, and it also covers updates from a version that had a popup.
 void chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch((e) => console.warn("[uniovi] side panel", e));
-
-/**
- * From the campus panel's «Abrir Uniovi Virtual» click. sidePanel.open() needs that click's user
- * gesture, so it is the first call here (no await before it); if Chrome still refuses, home.html
- * opens as a tab.
- */
-async function openPanel(windowId: number | undefined): Promise<void> {
-  try {
-    if (windowId === undefined) throw new Error("no window");
-    await chrome.sidePanel.open({ windowId });
-  } catch (e) {
-    console.warn("[uniovi] side panel open", e);
-    await chrome.tabs.create({ url: chrome.runtime.getURL("home.html") });
-  }
-}
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   void ensureAlarms();

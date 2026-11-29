@@ -21,7 +21,6 @@ export type Message =
   | { type: "too-big-seen" } // side panel -> background: the student has seen the too-large notice, turn the red dot off
   | { type: "start-sync" } // side panel -> background
   | { type: "run-sync" } // background -> content script
-  | { type: "open-panel" } // content (campus panel) -> background: open the side panel (or home.html as a tab)
   | { type: "page-ready" } // content script -> background (may trigger auto-sync)
   | { type: "progress"; text: string; running: boolean; error?: boolean };
 

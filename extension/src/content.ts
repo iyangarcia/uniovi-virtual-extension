@@ -3,7 +3,6 @@ import { collect } from "./collector.ts";
 import { decideResponse, type KnownFile, needsDownload, readLimited, tooBigBeforeFetch } from "./download.ts";
 import { getSettings, send, type Message, type Reply } from "./messages.ts";
 import { MoodleClient, MoodleError, readPageConfig } from "./moodle.ts";
-import { isDashboard, mountPanel } from "./panel.ts";
 import { SYNC_ERRORS, syncErrorText } from "./ui/status.ts";
 
 let running = false;
@@ -29,7 +28,6 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse: (r: R
 
 // Only act on Moodle pages where the user is logged in.
 if (readPageConfig()) {
-  if (isDashboard()) mountPanel(() => void runSync());
   void chrome.runtime.sendMessage({ type: "page-ready" } satisfies Message);
   // Files that couldn't be downloaded during the last sync (a failure, or the sync was cut short) go now.
   setTimeout(() => void (running ? undefined : uploadPendingFiles(false).catch((e) => console.warn("[uniovi] files", e))), 3000);

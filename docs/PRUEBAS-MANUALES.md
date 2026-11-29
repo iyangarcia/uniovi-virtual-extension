@@ -101,7 +101,7 @@ With a real install that has synced and has a connected AI:
 - [ ] Clicking the extension icon opens the side panel; the badge still shows «…» while syncing and «!» on an error.
 - [ ] Fresh profile: the panel shows the «Conecta tu IA» card; «Conectar mi IA» opens the «Conecta tus IAs» page. After the AI's first request the card becomes the status line with Copiar enlace.
 - [ ] The panel stays open when switching tabs.
-- [ ] On the campus `/my/`, «Abrir Uniovi Virtual» opens the side panel (or, if Chrome refuses, home.html as a tab). The welcome page's «Abrir el panel de Uniovi Virtual» does the same.
+- [ ] On the campus `/my/`, the extension adds nothing to the page (SPEC 4.1: no «Próximamente y novedades» box); the side panel opens from the extension icon.
 - [ ] Top of the panel: «Actualizar ahora» is grey with «✓ Al día · …» (green) under it; clicking it turns it yellow «Actualizando…» with a short line («Foros 3 de 12: Avisos», «Guardando archivos 4 de 30: …»); closing the campus mid-sync leaves the red «no se terminó» line; with no campus tab open, the click shows why in red. Light, dark and narrow panel: nothing cut except long names ending in «…».
 - [ ] «Ajustes» shows only (SPEC 4.3): «Conecta tus IAs» (opens that page), Tamaño máximo de archivo (40), Avisarme de anuncios nuevos, Dejar que mi IA vea mis notas, and the «no oficial» line. Unticking the grades: the AI's `get_grades` says they are off straight away, without a sync.
 - [ ] Courses → sections → files match the campus.

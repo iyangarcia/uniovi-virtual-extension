@@ -40,6 +40,7 @@ import {
   uploadRefusal,
 } from "./files/model.ts";
 import { getSettings, send, type Settings, type SyncState, TOO_BIG_KEY, type TooBigNotice } from "./messages.ts";
+import { parseMaxFileMB } from "./settings.ts";
 import { idbStore } from "./store/idb.ts";
 import { copyText, flash, updateNotice } from "./ui/dom.ts";
 import { currentLink } from "./ui/link.ts";
@@ -548,9 +549,14 @@ const SETTING_IDS = ["maxFileMB", "notify", "syncGrades"] as const;
 async function initSettings(): Promise<void> {
   const s = await getSettings();
   const save = async () => {
+    const current = await getSettings();
+    const sizeBox = $<HTMLInputElement>("maxFileMB");
+    // Empty, 0 or negative: the box goes back to the size in effect and nothing changes (SPEC 4.3).
+    const maxFileMB = parseMaxFileMB(sizeBox.value) ?? current.maxFileMB;
+    sizeBox.value = String(maxFileMB);
     const next: Settings = {
-      ...(await getSettings()),
-      maxFileMB: Number($<HTMLInputElement>("maxFileMB").value) || 40,
+      ...current,
+      maxFileMB,
       notify: $<HTMLInputElement>("notify").checked,
       // Off: the background deletes the grades already stored straight away (background.ts, dropGrades).
       syncGrades: $<HTMLInputElement>("syncGrades").checked,

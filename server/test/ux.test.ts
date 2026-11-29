@@ -6,7 +6,7 @@ import { claude } from "../../extension/src/autofill/claude.ts";
 import { gemini } from "../../extension/src/autofill/gemini.ts";
 import { badge, formatBytes, lastSyncLabel, statusSentence, SYNC_ERRORS, syncErrorText, syncView, tooBigText } from "../../extension/src/ui/status.ts";
 import { CHECK_EVERY_MS, isNewer, parseVersion, pendingUpdate, shouldCheck, updateFromRelease } from "../../extension/src/ui/update.ts";
-import { settingsFrom } from "../../extension/src/settings.ts";
+import { parseMaxFileMB, settingsFrom } from "../../extension/src/settings.ts";
 import { DOWNLOAD_PAGE } from "../../shared/release.ts";
 
 // Pure parts of the student-facing UI (extension/src/ui/, extension/src/autofill/*.ts specs).
@@ -78,6 +78,18 @@ test("«Ajustes» (SPEC 4.3): three options the student sets, the rest fixed", (
   // Options an older version let her change come back to the fixed values.
   const old = settingsFrom({ courseScope: "inprogress", autoSync: false, autoSyncHours: 24, downloadFiles: false, replyWindowDays: 7 });
   assert.deepEqual([old.courseScope, old.autoSync, old.autoSyncHours, old.downloadFiles, old.replyWindowDays], ["all", true, 6, true, 120]);
+});
+
+test("«Tamaño máximo de archivo»: a number of MB from 1 up; anything else is not saved (SPEC 4.3)", () => {
+  assert.equal(parseMaxFileMB("25"), 25);
+  assert.equal(parseMaxFileMB(" 100 "), 100);
+  assert.equal(parseMaxFileMB("2,5"), 2.5);
+  assert.equal(parseMaxFileMB("1"), 1);
+  for (const bad of ["", "  ", "0", "-5", "0.5", "abc", "Infinity", undefined, null, Number.NaN]) assert.equal(parseMaxFileMB(bad), null, String(bad));
+  // A bad size saved by an older version: the default, so downloads don't stop.
+  assert.equal(settingsFrom({ maxFileMB: -5 }).maxFileMB, 40);
+  assert.equal(settingsFrom({ maxFileMB: 0 }).maxFileMB, 40);
+  assert.equal(settingsFrom({ maxFileMB: "abc" }).maxFileMB, 40);
 });
 
 test("«Ajustes» shows only the SPEC 4.3 options and the «no oficial» notice", () => {

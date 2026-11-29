@@ -138,7 +138,7 @@ async function viewer(key: string, page?: number): Promise<void> {
   if (!f || !url) {
     const gone = key.startsWith("upload:") ? "Este archivo ya no está guardado: lo borraste de Mis apuntes." : "Este archivo ya no está guardado. Entra en el Campus Virtual para que se vuelva a descargar.";
     const box = el("main", {}, el("div", { className: "card empty" }, el("p", { text: gone })));
-    box.firstElementChild!.append(button("Abrir el panel de Uniovi Virtual", "btn primary", openSidePanel));
+    box.firstElementChild!.append(button("Abrir el panel de VirtuIA", "btn primary", openSidePanel));
     document.body.append(box);
     return;
   }

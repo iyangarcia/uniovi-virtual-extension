@@ -84,4 +84,4 @@ export interface FillResult {
   trace: string[];
 }
 
-export const CONNECTOR_NAME = "Uniovi Virtual";
+export const CONNECTOR_NAME = "VirtuIA";

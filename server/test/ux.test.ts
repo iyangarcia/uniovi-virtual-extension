@@ -136,6 +136,20 @@ test("«⋯» menu items say verb + what they do (SPEC 4.2)", () => {
   assert.doesNotMatch(home, /menuItem\("Ventana nueva"/);
 });
 
+test("the extension is called «VirtuIA» wherever the student sees its name (SPEC 1)", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../../extension/manifest.json", import.meta.url), "utf8")) as { name: string; action: { default_title: string } };
+  assert.equal(manifest.name, "VirtuIA");
+  assert.equal(manifest.action.default_title, "VirtuIA");
+  const html = readFileSync(new URL("../../extension/src/home.html", import.meta.url), "utf8");
+  assert.match(html, /<title>VirtuIA<\/title>/);
+  assert.match(html, /<h1>VirtuIA<\/h1>/);
+  const engine = readFileSync(new URL("../../extension/src/autofill/engine.ts", import.meta.url), "utf8");
+  assert.match(engine, /Escribe «VirtuIA» como nombre/);
+  assert.match(engine, /title\.textContent = "VirtuIA: "/);
+  const types = readFileSync(new URL("../../extension/src/autofill/types.ts", import.meta.url), "utf8");
+  assert.match(types, /CONNECTOR_NAME = "VirtuIA"/);
+});
+
 test("no technical words in what the student reads", () => {
   const states = ["off", "connecting", "connected", "rejected", "offline"] as const;
   for (const enabled of [true, false])

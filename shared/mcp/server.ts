@@ -87,7 +87,7 @@ export function createMcpServer(store: DataStore, { remote = false, version = "0
   const server = new McpServer(
     {
       name: "uniovi-virtual",
-      title: "Uniovi Virtual",
+      title: "VirtuIA",
       version,
       // Shown by AI sites next to the connector, so it doesn't look like a nameless black box.
       icons: [{ src: `${RELAY_URL}/icon.png`, mimeType: "image/png", sizes: ["128x128"] }],

@@ -71,7 +71,7 @@ try {
   // Claude and ChatGPT: one screen, name + URL, the confirm button untouched.
   for (const ai of ["claude", "chatgpt"]) {
     const { tab, outcome, card, page } = await runFill(ai, `${ai}.html`);
-    check(outcome === "ok" && page.state.url === link && page.state.name === "Uniovi Virtual" && page.confirmClicks === 0 && !page.decoyClicks && /revisa los datos/.test(card),
+    check(outcome === "ok" && page.state.url === link && page.state.name === "VirtuIA" && page.confirmClicks === 0 && !page.decoyClicks && /revisa los datos/.test(card),
       `${ai}: name + URL filled, confirm not clicked (${page.confirmClicks}), sidebar decoys ${page.decoyClicks ?? 0}, card "${card}"`);
     await tab.close();
   }
@@ -81,7 +81,7 @@ try {
   // the trust box and «Crear como complemento» left to the student, the «Túnel» toggle untouched.
   for (const [fixture, none] of [["chatgpt.html", "No authentication"], ["chatgpt-es.html", "Sin autenticación"]]) {
     const { tab, outcome, page } = await runFill("chatgpt", fixture);
-    check(outcome === "ok" && page.state.url === link && page.state.name === "Uniovi Virtual", `${fixture}: name + URL filled`);
+    check(outcome === "ok" && page.state.url === link && page.state.name === "VirtuIA", `${fixture}: name + URL filled`);
     check(page.state.auth?.trim() === none, `${fixture}: authentication set to "${none}" (got "${page.state.auth}")`);
     check(/^image\/png \d+$/.test(page.state.icon ?? "") && Number(page.state.icon.split(" ")[1]) <= 10_000, `${fixture}: icon uploaded (${page.state.icon})`);
     check(page.confirmClicks === 0 && page.untrustedChecks === 0 && !page.decoyClicks, `${fixture}: confirm ${page.confirmClicks}, checkbox changes ${page.untrustedChecks}, decoys ${page.decoyClicks ?? 0}`);
@@ -121,7 +121,7 @@ try {
     await tab.bringToFront();
     await tab.click("[role=dialog] #risk");
     await tab.click("[role=dialog] #connect1");
-    const named = await until(async () => ((await pageState(tab)).state.name === "Uniovi Virtual" ? await pageState(tab) : null), 5000, 200);
+    const named = await until(async () => ((await pageState(tab)).state.name === "VirtuIA" ? await pageState(tab) : null), 5000, 200);
     check(!!named && !named.state.description, `gemini: name written after her Connect, no other field touched (${JSON.stringify(named?.state ?? {}).replace(link, "<link>")})`);
     check(!!named && /escrito el nombre/.test(named.note), `gemini: note after the name "${named?.note}"`);
     await sleep(3000);

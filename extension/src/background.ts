@@ -166,7 +166,7 @@ async function notifyNewPosts(prev: Snapshot, next: Snapshot) {
     chrome.notifications.create("posts:new", {
       type: "basic",
       iconUrl: "icons/icon128.png",
-      title: `${rest} ${rest === 1 ? "mensaje nuevo" : "mensajes nuevos"} en Uniovi Virtual`,
+      title: `${rest} ${rest === 1 ? "mensaje nuevo" : "mensajes nuevos"} en VirtuIA`,
       message: others.slice(0, 3).map((p) => `• ${p.subject}`).join("\n"),
     });
   }

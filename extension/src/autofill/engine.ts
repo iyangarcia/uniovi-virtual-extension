@@ -22,7 +22,7 @@ export async function fillConnector(args: FillArgs): Promise<FillResult> {
   const later = `Cuando aparezca el nombre lo escribiré yo (si no, escribe «${args.name}»).`;
   const NOTES = {
     filled: "he rellenado el nombre y el enlace. Revísalo y pulsa tú el botón para añadirlo.",
-    pasted: "he pegado el enlace. Escribe «Uniovi Virtual» como nombre y pulsa tú el botón para añadirlo.",
+    pasted: "he pegado el enlace. Escribe «VirtuIA» como nombre y pulsa tú el botón para añadirlo.",
     advanced: `he pegado el enlace y pulsado «Next». Marca tú el aviso y pulsa ${confirmWord}. ${later}`,
     noAdvance: `he pegado el enlace. Pulsa tú «Next», marca el aviso y pulsa ${confirmWord}. ${later}`,
     named: `he escrito el nombre «${args.name}». Revísalo y pulsa tú ${confirmWord} para terminar.`,
@@ -49,7 +49,7 @@ export async function fillConnector(args: FillArgs): Promise<FillResult> {
         // SPEC 4.2: green when it worked, red when the student has to paste the link by hand.
         (kind !== "fail" ? "background:#1b5e20;color:#fff;" : "background:#fde8e7;color:#8c1d18;border:1px solid #b3261e;");
       const title = document.createElement("strong");
-      title.textContent = "Uniovi Virtual: ";
+      title.textContent = "VirtuIA: ";
       const text = document.createElement("span");
       text.textContent = kind === "fail" || !noteExtra ? NOTES[kind] : `${NOTES[kind]} ${noteExtra}`;
       const close = document.createElement("button");

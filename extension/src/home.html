@@ -163,6 +163,19 @@
         <button id="copy" class="btn small" type="button" hidden>Copiar enlace</button>
       </div>
 
+      <details id="settings" class="settings">
+        <summary>Ajustes</summary>
+        <!-- Only these options (SPEC 4.3); the rest are fixed in settings.ts (FIXED_SETTINGS). -->
+        <button id="openConnect" class="btn" type="button">Conecta tus IAs</button>
+        <div class="block">
+          <label>Tamaño máximo de archivo: <input type="number" id="maxFileMB" min="1" /> MB</label>
+          <div class="small">Los más grandes se quedan como enlace al campus.</div>
+          <label><input type="checkbox" id="notify" /> Avisarme de anuncios nuevos</label>
+          <label><input type="checkbox" id="syncGrades" /> Dejar que mi IA vea mis notas</label>
+        </div>
+        <p class="block small">Herramienta no oficial, sin relación con la Universidad de Oviedo.</p>
+      </details>
+
       <section id="files" aria-labelledby="filesTitle">
         <div class="files-head">
           <h2 id="filesTitle">Mis apuntes</h2>
@@ -180,19 +193,6 @@
         <p id="noMatch" class="notice" hidden></p>
         <div id="list"></div>
       </section>
-
-      <details id="settings" class="settings">
-        <summary>Ajustes</summary>
-        <!-- Only these options (SPEC 4.3); the rest are fixed in settings.ts (FIXED_SETTINGS). -->
-        <button id="openConnect" class="btn" type="button">Conecta tus IAs</button>
-        <div class="block">
-          <label>Tamaño máximo de archivo: <input type="number" id="maxFileMB" min="1" /> MB</label>
-          <div class="small">Los más grandes se quedan como enlace al campus.</div>
-          <label><input type="checkbox" id="notify" /> Avisarme de anuncios nuevos</label>
-          <label><input type="checkbox" id="syncGrades" /> Dejar que mi IA vea mis notas</label>
-        </div>
-        <p class="block small">Herramienta no oficial, sin relación con la Universidad de Oviedo.</p>
-      </details>
     </main>
     <div id="dropHint" hidden>Suelta aquí tus archivos para añadirlos a Mis apuntes</div>
     <script type="module" src="home.js"></script>

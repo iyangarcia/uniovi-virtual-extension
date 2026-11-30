@@ -90,8 +90,8 @@ let snapshot: Snapshot | null = null;
 let entries: FileEntry[] = [];
 let byKey = new Map<string, FileEntry>();
 let sortMode: SortMode = "course";
-/** Courses she folded (by id); a filter opens everything that matches. */
-const collapsed = new Set<number>();
+/** Courses she opened (by id): all start folded (SPEC 4.1.1); a filter opens everything that matches. */
+const expanded = new Set<number>();
 const deepLink = parseDeepLink(location.search);
 
 // ------------------------------------------------------------------ opening files
@@ -296,11 +296,11 @@ function renderList(): void {
   for (const g of groups) {
     const details = el("details", { className: "card course-group" });
     details.dataset.courseId = String(g.id);
-    details.open = filtering || !collapsed.has(g.id);
+    details.open = filtering || expanded.has(g.id);
     details.addEventListener("toggle", () => {
       if (filtering) return;
-      if (details.open) collapsed.delete(g.id);
-      else collapsed.add(g.id);
+      if (details.open) expanded.add(g.id);
+      else expanded.delete(g.id);
     });
     const count = `${g.count} ${g.count === 1 ? "archivo" : "archivos"}`;
     details.append(el("summary", {}, el("span", { className: "course", text: g.name }), el("span", { className: "count", text: count })));
@@ -632,7 +632,7 @@ async function main(): Promise<void> {
   initUploads();
   await load();
   if (deepLink.course && entries.some((e) => e.courseId === deepLink.course)) {
-    for (const e of entries) if (e.courseId !== deepLink.course) collapsed.add(e.courseId);
+    expanded.add(deepLink.course);
     renderList();
     document.querySelector(`details[data-course-id="${deepLink.course}"]`)?.scrollIntoView({ block: "start" });
   }

@@ -154,6 +154,12 @@ try {
   check(r.modname === "upload" && r.courseId === 0 && r.cmid === 0 && r.section === "Mis archivos" && r.url === "" && r.filename === XLSX && r.filesize > 0, "resource follows the upload contract");
   check(!x.snapshot, "no snapshot written (uploads never go into the snapshot)");
 
+  // Groups start folded (SPEC 4.1.1): open «Mis archivos» the way the student would.
+  const uploadsGroup = 'details[data-course-id="0"]';
+  check(await page.$eval(uploadsGroup, (d) => !d.open), "«Mis archivos» starts folded");
+  await page.click(`${uploadsGroup} > summary`);
+  check(await page.$eval(uploadsGroup, (d) => d.open), "clicking «Mis archivos» opens it");
+
   // Clicking the title opens the viewer tab (home.html?open=<key>).
   const pdfRow = `li.file[data-key="${pdfKey}"]`;
   const tabP = browser.waitForTarget((t) => t.url().includes(`home.html?open=${encodeURIComponent(pdfKey)}`), { timeout: 10000 });
@@ -208,6 +214,7 @@ try {
   check(!!pdfTexts, "PDF text extracted by the background before the delete");
   // «Borrar» is in the row's «⋯» menu: hidden until the menu opens, and the menu stays open between clicks.
   const del = `li.file[data-key="${pdfKey}"] [data-action="delete"]`;
+  await page.click(`${uploadsGroup} > summary`); // folded again after the reload above
   check(await page.$eval(del, (b) => !b.checkVisibility()), "«Borrar» hidden until «⋯» is opened");
   await page.click(`li.file[data-key="${pdfKey}"] button.more`);
   check(await page.$eval(del, (b) => b.checkVisibility()), "«⋯» shows «Borrar»");

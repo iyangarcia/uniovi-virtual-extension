@@ -68,12 +68,14 @@ export async function collect(client: MoodleClient, opts: CollectOptions): Promi
   const posts: ForumPost[] = [];
   done = 0;
   await mapLimit(forums, 3, async (forum) => {
-    posts.push(...(await getForumPosts(client, forum, opts.replyWindowDays, warn)));
+    posts.push(...(await getForumPosts(client, forum, warn)));
     opts.onProgress(`Foros ${++done} de ${forums.length}: ${forum.name}`);
   });
 
   opts.onProgress("Leyendo tareas y calendario…");
-  const assignments = await getAssignments(client, courses, warn);
+  // Uniovi has mod_assign_get_assignments turned off, so it is never called: assignment due dates
+  // come from the calendar, and each assignment's text from its page (readActivities).
+  const assignments: Assignment[] = [];
   const events = await getEvents(client, warn);
 
   opts.onProgress("Leyendo notas y profesores…");
@@ -137,23 +139,6 @@ async function getCourses(client: MoodleClient, scope: "inprogress" | "all", war
 
 // ---------------------------------------------------------------- course contents
 
-interface WsModule {
-  id: number;
-  name: string;
-  instance: number;
-  modname: string;
-  url?: string;
-  contents?: Array<{
-    type: string;
-    filename: string;
-    filepath: string;
-    fileurl: string;
-    filesize: number;
-    timemodified: number;
-    mimetype?: string;
-  }>;
-}
-
 async function getCourseContents(
   client: MoodleClient,
   course: Course,
@@ -163,47 +148,8 @@ async function getCourseContents(
   const resources: Resource[] = [];
   const activities: Resource[] = [];
   const forums: ForumRef[] = [];
-  try {
-    const sections = await client.call<Array<{ name: string; modules: WsModule[] }>>("core_course_get_contents", {
-      courseid: course.id,
-      options: [],
-    });
-    for (const section of sections) {
-      for (const mod of section.modules) {
-        if (mod.modname === "forum") {
-          forums.push({ courseId: course.id, instance: mod.instance, name: mod.name });
-          continue;
-        }
-        if (wantsText(mod.modname)) {
-          activities.push(activityResource(client, course, mod.id, mod.modname, mod.name, htmlToText(section.name)));
-          continue;
-        }
-        for (const f of mod.contents ?? []) {
-          const isLink = f.type === "url";
-          if (f.type !== "file" && !isLink) continue;
-          resources.push({
-            key: `${mod.id}:${f.filepath}${f.filename}`,
-            cmid: mod.id,
-            courseId: course.id,
-            section: htmlToText(section.name),
-            name: mod.name,
-            modname: mod.modname,
-            url: isLink ? f.fileurl : client.sessionFileUrl(f.fileurl),
-            filename: isLink ? undefined : f.filename,
-            mimetype: f.mimetype,
-            filesize: f.filesize || undefined,
-            timemodified: f.timemodified || undefined,
-          });
-        }
-      }
-    }
-    resources.push(...(await readActivities(client, course, activities, warn, onText)));
-    return { resources, forums };
-  } catch (err) {
-    warn(`contents ${course.shortname} (WS)`, err);
-  }
 
-  // Fallback (the real path on Uniovi, where core_course_get_contents is disabled).
+  // From the campus pages: Uniovi has core_course_get_contents turned off, so it is never called.
   // Don't parse /course/view.php: formats like Onetopic (used at Uniovi) render only the
   // current tab. The per-course index pages list every activity regardless of format.
   try {
@@ -417,56 +363,10 @@ async function scrapeFolder(
 
 // ---------------------------------------------------------------- forums
 
-interface WsDiscussion {
-  id: number;
-  discussion?: number;
-  name: string;
-  subject: string;
-  message: string;
-  userfullname: string;
-  created: number;
-  timemodified: number;
-  numreplies?: number;
-}
-
-async function getForumPosts(client: MoodleClient, forum: ForumRef, replyWindowDays: number, warn: Warn): Promise<ForumPost[]> {
+async function getForumPosts(client: MoodleClient, forum: ForumRef, warn: Warn): Promise<ForumPost[]> {
   const posts: ForumPost[] = [];
-  const discussUrl = (d: number, p?: number) =>
-    client.absolute(`/mod/forum/discuss.php?d=${d}${p ? `#p${p}` : ""}`);
-
-  // 1. Discussion list via WS: includes each first post, so replies are only fetched for
-  //    recently active discussions. (Disabled at Uniovi.)
-  try {
-    const data = await client.call<{ discussions: WsDiscussion[] }>("mod_forum_get_forum_discussions", {
-      forumid: forum.instance,
-      sortorder: 0,
-      page: 0,
-      perpage: 50,
-    });
-    const cutoff = now() - replyWindowDays * 86400;
-    for (const d of data.discussions) {
-      const discussionId = d.discussion ?? d.id;
-      posts.push({
-        id: d.id,
-        discussionId,
-        courseId: forum.courseId,
-        forumName: forum.name,
-        subject: htmlToText(d.subject || d.name),
-        author: d.userfullname,
-        created: d.created,
-        message: htmlToText(d.message),
-        url: discussUrl(discussionId),
-      });
-      if ((d.numreplies ?? 0) > 0 && d.timemodified >= cutoff) {
-        posts.push(...(await getDiscussionPosts(client, forum, discussionId, warn, d.id)));
-      }
-    }
-    return posts;
-  } catch (err) {
-    warn(`forum ${forum.name} (WS)`, err);
-  }
-
-  // 2. Discussion list from the forum page, then every post of each discussion.
+  // Discussion list from the forum page (Uniovi has mod_forum_get_forum_discussions turned off,
+  // so it is never called), then every post of each discussion.
   try {
     const doc = await client.page(`/mod/forum/view.php?f=${forum.instance}`);
     const ids = new Set<number>();
@@ -576,44 +476,7 @@ async function getMyGroups(client: MoodleClient, course: Course, warn: Warn): Pr
   }
 }
 
-// ---------------------------------------------------------------- assignments & calendar
-
-async function getAssignments(client: MoodleClient, courses: Course[], warn: Warn): Promise<Assignment[]> {
-  if (courses.length === 0) return [];
-  try {
-    const data = await client.call<{
-      courses: Array<{
-        id: number;
-        assignments: Array<{
-          id: number;
-          cmid: number;
-          name: string;
-          duedate: number;
-          cutoffdate: number;
-          allowsubmissionsfromdate: number;
-          intro: string;
-        }>;
-      }>;
-    }>("mod_assign_get_assignments", { courseids: courses.map((c) => c.id) });
-    return data.courses.flatMap((c) =>
-      c.assignments.map((a) => ({
-        id: a.id,
-        cmid: a.cmid,
-        courseId: c.id,
-        name: htmlToText(a.name),
-        dueDate: a.duedate || undefined,
-        cutoffDate: a.cutoffdate || undefined,
-        allowSubmissionsFrom: a.allowsubmissionsfromdate || undefined,
-        intro: htmlToText(a.intro ?? ""),
-        url: client.absolute(`/mod/assign/view.php?id=${a.cmid}`),
-      })),
-    );
-  } catch (err) {
-    // Commonly not AJAX-enabled; assignment due dates still arrive via the calendar.
-    warn("assignments (WS, due dates still come from calendar)", err);
-    return [];
-  }
-}
+// ---------------------------------------------------------------- calendar
 
 interface WsEvent {
   id: number;

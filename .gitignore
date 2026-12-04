@@ -7,3 +7,7 @@ server/dist/
 release/
 scripts/shots/out/
 SPEC.md
+.claude/
+CLAUDE.md
+GOAL.md
+goals/

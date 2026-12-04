@@ -1,11 +1,13 @@
-// The Uniovi Virtual side panel (the extension icon opens it: manifest `side_panel`), top to bottom:
+// The Uniovi Virtual side panel (the extension icon opens it: manifest `side_panel`), top to bottom (SPEC 4.1):
+// - the extension update notice, only when one is waiting;
 // - «Actualizar ahora» (grey) / «Actualizando…» (yellow) with one short line under it: progress,
 //   «Al día», or what went wrong; then the «archivo demasiado grande» line;
-// - a «Conecta tus IAs» card until an AI has made its first request, then the status line + Copiar enlace;
+// - «Conecta tus IAs» (opens the welcome page in a new tab): the blue card until an AI has made its
+//   first request, then a plain button; under it a red line only when the connection fails;
+// - «Ajustes» (SPEC 4.3): Tamaño máximo de archivo, anuncios, notas, «no oficial»;
 // - "Mis apuntes": the student's synced course files, read straight from the extension's IndexedDB.
 //   Courses → sections → files, filter, sort, search inside the text. The title opens the file in the
-//   viewer tab; the rest (Abrir en ventana nueva, Descargar, Borrar) is in each row's «⋯» menu;
-// - «Ajustes» (SPEC 4.3): «Conecta tus IAs», Tamaño máximo de archivo, anuncios, notas, «no oficial».
+//   viewer tab; the rest (Abrir en ventana nueva, Descargar, Borrar) is in each row's «⋯» menu.
 // «Añadir archivo» (button or drag and drop) stores the student's own files under «Mis archivos»
 // (key `upload:<uuid>`, never in the snapshot); only those have «Borrar».
 // The same page opened as a tab with `?open=<key>` is the viewer (see viewer() below).
@@ -42,8 +44,7 @@ import {
 import { getSettings, send, type Settings, type SyncState, TOO_BIG_KEY, type TooBigNotice } from "./messages.ts";
 import { parseMaxFileMB } from "./settings.ts";
 import { idbStore } from "./store/idb.ts";
-import { copyText, flash, updateNotice } from "./ui/dom.ts";
-import { currentLink } from "./ui/link.ts";
+import { updateNotice } from "./ui/dom.ts";
 import { openSidePanel } from "./ui/sidepanel.ts";
 import { statusSentence, syncView, tooBigText } from "./ui/status.ts";
 import { pendingUpdate, UPDATE_KEYS } from "./ui/update.ts";
@@ -512,14 +513,13 @@ async function renderStatus(): Promise<void> {
   // Same test as the welcome page's step 3: an AI has actually asked for something.
   const connectedOnce = (stats?.requests ?? 0) > 0;
   const view = statusSentence({ enabled, ...(agent ? { agent } : {}), synced: !!sync?.lastSync });
+  // Before the first request the blue card says what is missing; after it, only the plain button.
   $("connect").hidden = connectedOnce;
-  const box = $("status");
-  // Before the first request the card says what to do; the status line then only shows a problem.
-  box.hidden = !connectedOnce && (view.tone === "ok" || view.tone === "busy");
-  box.className = `status ${view.tone}`;
-  box.querySelector(".text")!.textContent = view.text;
-  box.querySelector(".hint")!.textContent = view.hint ?? "";
-  $("copy").hidden = !connectedOnce;
+  $("openConnect").hidden = !connectedOnce;
+  // A red line only when the connection fails, with what to do; nothing when all is fine.
+  const connState = $("connState");
+  connState.textContent = view.tone === "error" ? [view.text, view.hint].filter(Boolean).join(". ") : "";
+  connState.hidden = !connState.textContent;
 
   // «Actualizar ahora» / «Actualizando…» and the line under it (SPEC 3.1, 4.2), incl. «sincronización a medias».
   const sv = syncView(sync);
@@ -574,10 +574,6 @@ function initHome(): void {
   $("connectAi").addEventListener("click", openWelcome);
   $("openConnect").addEventListener("click", openWelcome);
 
-  $("copy").addEventListener("click", async () => {
-    const ok = await copyText(await currentLink());
-    flash($("copy"), ok ? "¡Copiado!" : "No se pudo copiar: cópialo en «Conecta tus IAs», en Ajustes");
-  });
   $("sync").addEventListener("click", async () => {
     try {
       await send({ type: "start-sync" });

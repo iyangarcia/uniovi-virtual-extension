@@ -26,12 +26,12 @@ export function statusSentence({ enabled, agent, synced }: StatusInput): StatusV
   switch (agent?.state) {
     case "connected":
       return synced
-        ? { tone: "ok", text: "✓ Tu IA ya puede ver tus apuntes" }
-        : { tone: "ok", text: "✓ Conectado", hint: "Abre el Campus Virtual para traer tus apuntes." };
+        ? { tone: "ok", text: "Tu IA ya puede ver tus apuntes" }
+        : { tone: "ok", text: "Conectado", hint: "Abre el Campus Virtual para traer tus apuntes." };
     case "offline":
       return { tone: "error", text: "Sin conexión ahora mismo", hint: "Comprueba tu Internet. Se vuelve a intentar solo." };
     case "rejected":
-      return { tone: "error", text: "No se pudo conectar", hint: "En Ajustes, abre «Conecta tus IAs», pulsa «Cambiar enlace» y pega el enlace nuevo en tu IA." };
+      return { tone: "error", text: "No se pudo conectar", hint: "Pulsa «Conecta tus IAs», después «Cambiar enlace» y pega el enlace nuevo en tu IA." };
     default:
       // "connecting", "off" while starting up, or nothing written yet.
       return { tone: "busy", text: "Conectando…" };
@@ -124,7 +124,7 @@ export function syncView(s: { running?: boolean; text?: string; error?: boolean;
   const label = "Actualizar ahora";
   if (s?.error) return { label, button: "off", line: s.text ?? "", lineTone: "error" };
   if (s?.lastSync && now - s.lastSync < FRESH_MS) {
-    return { label, button: "off", line: `✓ Al día · ${lastSyncLabel(s.lastSync, now).replace("Última actualización: ", "")}`, lineTone: "ok" };
+    return { label, button: "off", line: `Al día · ${lastSyncLabel(s.lastSync, now).replace("Última actualización: ", "")}`, lineTone: "ok" };
   }
   return { label, button: "off", line: lastSyncLabel(s?.lastSync, now), lineTone: "off" };
 }

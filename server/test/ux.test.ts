@@ -41,7 +41,7 @@ test("icon badge: dots for problems, … while syncing", () => {
 });
 
 test("status sentence: connected with and without data, connecting, off, errors", () => {
-  assert.deepEqual(statusSentence({ enabled: true, agent: at("connected"), synced: true }), { tone: "ok", text: "✓ Tu IA ya puede ver tus apuntes" });
+  assert.deepEqual(statusSentence({ enabled: true, agent: at("connected"), synced: true }), { tone: "ok", text: "Tu IA ya puede ver tus apuntes" });
   const noData = statusSentence({ enabled: true, agent: at("connected"), synced: false });
   assert.equal(noData.tone, "ok");
   assert.match(noData.hint!, /Abre el Campus Virtual/);
@@ -96,7 +96,7 @@ test("«Ajustes» shows only the SPEC 4.3 options and the «no oficial» notice"
   const html = readFileSync(new URL("../../extension/src/home.html", import.meta.url), "utf8");
   const settings = /<details id="settings"[\s\S]*?<\/details>/.exec(html)![0];
   const ids = [...settings.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ["settings", "openConnect", "maxFileMB", "notify", "syncGrades"]);
+  assert.deepEqual(ids, ["settings", "maxFileMB", "notify", "syncGrades"]);
   assert.match(settings, /Herramienta no oficial, sin relación con la Universidad de Oviedo/);
 });
 
@@ -170,7 +170,7 @@ test("«Actualizar» button: yellow while updating, grey otherwise; green, grey 
   const now = Date.parse("2026-11-29T12:00:00Z");
   assert.deepEqual(syncView({ running: true, text: "Foros 3 de 12: Avisos" }, now), { label: "Actualizando…", button: "busy", line: "Foros 3 de 12: Avisos", lineTone: "busy" });
   assert.equal(syncView({ running: true, text: "" }, now).line, "Empezando…");
-  assert.deepEqual(syncView({ lastSync: now - 5 * 60_000 }, now), { label: "Actualizar ahora", button: "off", line: "✓ Al día · hace 5 minutos", lineTone: "ok" });
+  assert.deepEqual(syncView({ lastSync: now - 5 * 60_000 }, now), { label: "Actualizar ahora", button: "off", line: "Al día · hace 5 minutos", lineTone: "ok" });
   const old = syncView({ lastSync: now - 3 * 86400_000 }, now);
   assert.equal(old.lineTone, "off");
   assert.equal(old.line, "Última actualización: hace 3 días");

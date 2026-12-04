@@ -41,19 +41,11 @@
       .btn.small { padding: 4px 10px; font-size: 13px; }
       a.btn { text-decoration: none; color: inherit; display: inline-block; }
 
-      /* ---- top: «Conecta tus IAs» card, or the status line */
+      /* ---- «Conecta tus IAs»: the card before the first request, then a plain button; a red line only when the connection fails */
       .connect { background: var(--card); border: 2px solid var(--accent); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
       .connect p { margin: 6px 0 0; }
-      .status { border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
-      .status .words { flex: 1; min-width: 0; }
-      .status .text { font-size: 15px; font-weight: 650; }
-      .status .hint { font-size: 13px; }
-      .status .hint:empty { display: none; }
-      .status.ok { background: var(--ok-bg); color: var(--ok); }
-      .status.busy { background: var(--busy-bg); color: var(--busy); }
-      .status.error { background: var(--err-bg); color: var(--err); }
-      .status.off { background: var(--off-bg); color: var(--off); }
-      .status .btn { color: var(--text); flex: none; }
+      #openConnect { display: block; width: 100%; padding: 10px; margin-bottom: 8px; }
+      #openConnect[hidden], #connState[hidden] { display: none; }
       /* «Actualizar ahora» / «Actualizando…» (SPEC 3.1): grey when it can be clicked, yellow while updating. */
       .syncbtn { display: block; width: 100%; padding: 10px; border-radius: 10px; font-size: 15px; font-weight: 700; border: 1px solid var(--line); background: var(--off-bg); color: var(--off); }
       .syncbtn:hover { border-color: var(--accent); color: var(--text); }
@@ -124,7 +116,6 @@
       #uploadNotes { margin: 0 0 10px; padding: 0; list-style: none; }
       #uploadNotes li { padding: 3px 0; overflow-wrap: anywhere; }
       #uploadNotes li.ok { color: var(--new); }
-      #uploadNotes li.ok::before { content: "✓ "; }
       #uploadNotes li.error { color: #c62828; }
       #uploadNotes li.error::before { content: "✕ "; }
       @media (prefers-color-scheme: dark) { #uploadNotes li.error { color: #f08a84; } }
@@ -158,15 +149,12 @@
         <p>Falta un paso: conecta tus IAs (ChatGPT, Claude o Gemini) para que puedan leer tus apuntes y avisos del Campus Virtual. Solo se hace una vez.</p>
         <button id="connectAi" class="btn primary big" type="button">Conecta tus IAs</button>
       </section>
-      <div id="status" class="status busy" role="status" aria-live="polite">
-        <div class="words"><div class="text">Conectando…</div><div class="hint"></div></div>
-        <button id="copy" class="btn small" type="button" hidden>Copiar enlace</button>
-      </div>
+      <button id="openConnect" class="btn" type="button" hidden>Conecta tus IAs</button>
+      <p id="connState" class="syncline error" role="status" aria-live="polite" hidden></p>
 
       <details id="settings" class="settings">
         <summary>Ajustes</summary>
         <!-- Only these options (SPEC 4.3); the rest are fixed in settings.ts (FIXED_SETTINGS). -->
-        <button id="openConnect" class="btn" type="button">Conecta tus IAs</button>
         <div class="block">
           <label>Tamaño máximo de archivo: <input type="number" id="maxFileMB" min="1" /> MB</label>
           <div class="small">Los más grandes se quedan como enlace al campus.</div>

@@ -4,12 +4,6 @@ server/dist/
 *.tmp
 *.pem
 *.crx
-.claude/goal-iterations
-.claude/settings.local.json
-.claude/worktrees/
 release/
 scripts/shots/out/
-CLAUDE.md
-GOAL.md
-goals/
 SPEC.md

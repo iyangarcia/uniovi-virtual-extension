@@ -1,5 +1,5 @@
 // Shared helpers for the browser scripts in scripts/shots/ (Chrome for Testing through puppeteer).
-// Safety rules (CLAUDE.md): never real campus data near these scripts, and the dev bridge on
+// Safety rules: never real campus data near these scripts, and the dev bridge on
 // 127.0.0.1:47823 is always failed before anything is seeded into the extension.
 import puppeteer from "puppeteer";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

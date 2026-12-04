@@ -76,8 +76,9 @@
       .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
       #list details > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; gap: 8px; align-items: baseline; }
       #list details > summary::-webkit-details-marker { display: none; }
-      #list details > summary::before { content: "▸"; color: var(--muted); width: 1em; flex: none; }
-      #list details[open] > summary::before { content: "▾"; }
+      /* Open/close arrow on the right: the same chevron as welcome.html, turned up when open. */
+      #list details > summary::after, .settings > summary::after { content: ""; flex: none; align-self: center; width: 16px; height: 16px; background: var(--muted); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
+      #list details[open] > summary::after, .settings[open] > summary::after { transform: rotate(180deg); }
       summary .course { font-size: 15px; font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
       summary .count { color: var(--muted); font-size: 12px; flex: none; }
       h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); margin: 0; padding: 8px 12px 2px; border-top: 1px solid var(--line); }
@@ -124,7 +125,8 @@
 
       /* ---- «Ajustes» */
       .settings { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 13px; }
-      .settings > summary { cursor: pointer; color: var(--muted); padding: 6px 0; font-size: 14px; font-weight: 600; }
+      .settings > summary { cursor: pointer; color: var(--muted); padding: 6px 0; font-size: 14px; font-weight: 600; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+      .settings > summary::-webkit-details-marker { display: none; }
       .settings .block { margin: 12px 0; }
       .settings label { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
       .settings input[type="number"] { width: 4em; }

@@ -10,90 +10,136 @@
       :root {
         color-scheme: light dark;
         --bg: #f4f6f9; --card: #ffffff; --fg: #1d2125; --muted: #5a6470; --line: #dde3ea; --soft: #eef2f7;
-        --accent: #1559b5; --accent-fg: #ffffff; --ok: #1b7a32; --ok-bg: #e6f4ea; --busy: #8a5a00; --busy-bg: #fff4d6;
+        --accent: #1559b5; --accent-bg: #edf4fc; --ok: #1b7a32; --ok-bg: #e6f4ea;
         --err: #b3261e; --err-bg: #fde8e7;
       }
       @media (prefers-color-scheme: dark) {
         :root {
           --bg: #15181c; --card: #1f2328; --fg: #e8eaed; --muted: #a3adb8; --line: #343a42; --soft: #2a2f35;
-          --accent: #6ea8ff; --accent-fg: #0b1a33; --ok: #7ad08f; --ok-bg: #17321f; --busy: #f2c35b; --busy-bg: #3a2f12;
+          --accent: #9bc7ff; --accent-bg: #23324a; --ok: #7ad08f; --ok-bg: #17321f;
           --err: #ff8a80; --err-bg: #3d1a18;
         }
       }
       * { box-sizing: border-box; }
       /* Chrome gives extension pages a 75% body font size by default: set it on body itself. */
-      body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-      main { max-width: 640px; margin: 0 auto; padding: 32px 16px 48px; }
-      .top { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-      .top img { width: 48px; height: 48px; flex: none; }
+      body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { max-width: 920px; margin: 0 auto; padding: 28px 16px 40px; }
+      .top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+      .top img { flex: none; }
+      .brand { display: block; color: var(--muted); font-size: 13px; font-weight: 650; }
       h1 { font-size: 28px; margin: 0; line-height: 1.2; }
       h2 { font-size: 19px; margin: 0 0 8px; }
       p { margin: 0; }
-      .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 12px 0; }
-      .card.main { border: 2px solid var(--accent); }
-      .muted { color: var(--muted); }
-      button { font: inherit; cursor: pointer; border-radius: 10px; }
-      .big { width: 100%; padding: 12px 18px; font-weight: 700; border: 0; background: var(--accent); color: var(--accent-fg); }
-      .big:disabled { opacity: 0.6; cursor: default; }
-      .plain { padding: 8px 14px; font-weight: 600; border: 1px solid var(--line); background: var(--soft); color: var(--fg); }
-      .ais { display: flex; flex-direction: column; gap: 10px; }
-      .result { font-size: 15px; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+      .connect { border-color: var(--accent); }
+      .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; }
+      .facts strong { display: block; margin-bottom: 3px; }
+      .privacy { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+      .privacy ul { margin: 6px 0 0; padding-left: 18px; }
+      .privacy li + li { margin-top: 4px; }
+      .small { color: var(--muted); font-size: 13px; }
+      .campus { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+      button { min-height: 36px; padding: 7px 10px; font: inherit; font-weight: 650; color: var(--accent); background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+      button:hover:not(:disabled) { background: var(--accent-bg); border-color: var(--accent); }
+      button:disabled { opacity: 0.6; cursor: default; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .ais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .big { width: 100%; background: var(--accent-bg); border-color: var(--accent); }
+      .usage { margin-top: 8px; }
+      .result { font-size: 14px; border-radius: 8px; padding: 8px 10px; margin-top: 6px; overflow-wrap: anywhere; }
       .result[hidden] { display: none; }
       .result.ok { background: var(--ok-bg); color: var(--ok); }
       /* SPEC 4.2: red = something failed and the student has to act (here: paste the link). */
       .result.error { background: var(--err-bg); color: var(--err); }
-      #linkBox { width: 100%; font: 13px ui-monospace, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--fg); }
+      summary { display: flex; align-items: center; gap: 6px; list-style: none; color: var(--accent); cursor: pointer; }
+      summary::-webkit-details-marker { display: none; }
+      summary svg { width: 16px; height: 16px; flex: none; }
+      details[open] > summary .chevron { transform: rotate(180deg); }
+      .privacy summary { width: fit-content; margin-top: 4px; }
+      .privacy summary:hover span { text-decoration: underline; }
+      .private-link { margin-top: 24px; padding-top: 8px; border-top: 1px solid var(--line); }
+      .private-link summary { padding: 9px 10px; border-radius: 8px; font-weight: 650; }
+      .private-link summary:hover, .private-link[open] > summary { background: var(--accent-bg); }
+      .private-link .chevron { margin-left: auto; }
+      .link-content { padding: 8px 10px 0; }
+      #linkBox { display: block; width: 100%; margin-top: 8px; font: 13px ui-monospace, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); }
       .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-      .small { font-size: 15px; margin-top: 6px; }
-      .gap { margin-top: 6px; }
-      #confirmRotate { margin-top: 10px; padding: 10px; border-radius: 8px; background: var(--err-bg); color: var(--err); }
-      #confirmRotate[hidden] { display: none; }
-      #confirmRotate .row { margin-top: 8px; }
-      @media (max-width: 480px) { main { padding-top: 20px; } h1 { font-size: 24px; } .card { padding: 14px 16px; } }
+      #confirmRotate { margin-top: 10px; padding: 10px; border-radius: 8px; background: var(--soft); }
+      @media (max-width: 720px) { .facts { grid-template-columns: 1fr; } }
+      @media (max-width: 480px) {
+        main { padding-top: 20px; }
+        h1 { font-size: 24px; }
+        .ais { grid-template-columns: minmax(0, 1fr); }
+        .campus button { width: 100%; }
+      }
+      @media (pointer: coarse) { button, summary { min-height: 44px; } }
     </style>
   </head>
   <body>
     <main>
-      <header class="top"><img src="icons/icon128.png" alt="" /><h1>Conecta tus IAs</h1></header>
+      <header class="top">
+        <img src="icons/icon128.png" width="48" height="48" alt="" />
+        <div><span class="brand">VirtuIA</span><h1>Conecta tus IAs</h1></div>
+      </header>
 
       <section class="card">
-        <p>Lo que tu IA pide, cuando lo pide, lo recibe la empresa de la IA que elijas (OpenAI, Anthropic o Google), bajo sus normas.</p>
-        <p class="gap">Todo lo demás se queda en tu ordenador.</p>
+        <div class="facts">
+          <p><strong>Dónde se guardan tus datos</strong>Los archivos y mensajes del campus se guardan en este Chrome. VirtuIA no guarda copias fuera de tu ordenador.</p>
+          <p><strong>Qué recibe tu IA</strong>OpenAI, Anthropic o Google solo recibe los datos que solicita su IA, en el momento en que los pide y bajo sus propias normas.</p>
+          <p><strong>A qué no accede VirtuIA</strong>Usa tu sesión del campus sin leer tu contraseña, datos de otros estudiantes ni lo que escribas o entregues allí.</p>
+        </div>
+        <div class="privacy small">
+          <p>Herramienta no oficial, sin relación con la Universidad de Oviedo. Creada por un estudiante.</p>
+          <details>
+            <summary>
+              <span>Más sobre privacidad</span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </summary>
+            <ul>
+              <li>El servicio de conexión transmite las respuestas sin guardarlas ni registrarlas.</li>
+              <li>Tus notas solo se guardan si tienes activada la opción «Dejar que mi IA vea mis notas» en Ajustes.</li>
+              <li>Si desinstalas VirtuIA, se borran los datos que guardó en Chrome.</li>
+            </ul>
+          </details>
+        </div>
       </section>
 
-      <section class="card">
-        <p>Herramienta no oficial, sin relación con la Universidad de Oviedo.</p>
-        <p class="small muted">La ha hecho un estudiante.</p>
+      <section class="card campus" aria-label="Campus Virtual">
+        <p>Inicia sesión en el campus para traer tus apuntes.</p>
+        <button id="openCampus" type="button">Abrir el Campus Virtual</button>
       </section>
 
-      <section class="card">
-        <h2>1. Entra en el campus</h2>
-        <p class="muted">Así se guardan tus apuntes.</p>
-        <div class="row"><button class="big" id="openCampus" type="button">Abrir el Campus Virtual</button></div>
-      </section>
-
-      <section class="card main">
-        <h2>2. Elige tu IA</h2>
+      <section class="card connect">
+        <h2>Elige una o varias IAs</h2>
         <div class="ais" id="cards"></div>
-      </section>
-
-      <section class="card">
-        <h2>Tu enlace</h2>
-        <input id="linkBox" readonly aria-label="Tu enlace para la IA" />
-        <p class="small muted">Es privado: no lo compartas.</p>
-        <div class="row">
-          <button id="copyLink" class="plain" type="button">Copiar enlace</button>
-          <button id="rotate" class="plain" type="button">Cambiar enlace</button>
-        </div>
-        <div id="confirmRotate" hidden>
-          <div>El enlace antiguo dejará de funcionar y tendrás que pegar el nuevo en tu IA.</div>
-          <div class="row"><button id="rotateYes" class="plain" type="button">Sí, cambiar</button><button id="rotateNo" class="plain" type="button">Cancelar</button></div>
+        <div class="usage small">
+          <p>Puedes usar el plan gratuito.</p>
+          <p>En el móvil o en la app de escritorio, deja este Chrome abierto.</p>
         </div>
       </section>
 
-      <section class="card">
-        <p>También funciona desde el móvil y desde la app de escritorio, mientras este Chrome esté abierto.</p>
-      </section>
+      <details class="private-link">
+        <summary>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+          <span>Tu enlace privado</span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        <div class="link-content">
+          <p>No lo compartas. Quien lo tenga puede consultar tus datos mientras Chrome esté abierto.</p>
+          <input id="linkBox" readonly aria-label="Tu enlace para la IA" />
+          <div class="row">
+            <button id="copyLink" type="button">Copiar enlace</button>
+            <button id="rotate" type="button">Cambiar enlace</button>
+          </div>
+          <div id="confirmRotate" hidden>
+            <p>El enlace anterior dejará de funcionar. Pega el nuevo en cada IA que uses.</p>
+            <div class="row">
+              <button id="rotateYes" type="button">Sí, cambiar</button>
+              <button id="rotateNo" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </details>
     </main>
     <script type="module" src="welcome.js"></script>
   </body>
